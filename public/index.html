@@ -118,7 +118,12 @@
   /* ===== Gráficos ===== */
   .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
   .grid .full{grid-column:1/-1}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--raio);padding:20px 22px;min-width:0;box-shadow:var(--sombra)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--raio);padding:20px 22px;min-width:0;box-shadow:var(--sombra);position:relative}
+  .baixar-img{position:absolute;top:12px;right:12px;width:26px;height:26px;display:grid;place-items:center;border-radius:7px;border:0;background:none;color:var(--sub);cursor:pointer;opacity:.35;transition:opacity .2s,color .2s,background .2s;z-index:2}
+  .card:hover .baixar-img{opacity:.7}
+  .baixar-img:hover{opacity:1 !important;color:var(--marca);background:var(--hover)}
+  .baixar-img svg{width:15px;height:15px}
+  .card:has(.baixar-img) > h3, .card:has(.baixar-img) > .barra{padding-right:30px}
   .card h3{font-size:17px;font-weight:700;margin:0}
   .card .sub{font-size:13px;color:var(--sub);margin:4px 0 12px}
   .ch{position:relative;height:340px} .rolagem{overflow-x:auto;overflow-y:hidden} .ch.alto{height:480px}
@@ -453,6 +458,9 @@ let primeira = true;
 Chart.defaults.plugins.legend.labels.boxWidth = 12;
 
 // Rótulos com os valores dentro das barras / fatias / pontos
+// Durante o download da imagem os textos de fora das barras ficam escuros (fundo branco); os de dentro continuam brancos.
+let EXPORTANDO = false;
+const corFora = () => EXPORTANDO ? "#1F2937" : css("--txt");
 const Rotulos = { id:"rotulos", afterDatasetsDraw(chart){
   if (chart.options.plugins.rotulos && chart.options.plugins.rotulos.desligar) return;
   const ctx = chart.ctx, tipo = chart.config.type, horiz = chart.options.indexAxis === "y";
@@ -468,7 +476,7 @@ const Rotulos = { id:"rotulos", afterDatasetsDraw(chart){
         const pt = el.tooltipPosition(); ctx.font = "600 13px Roboto, Arial, sans-serif"; ctx.fillStyle = "#fff";
         ctx.fillText(fmt1.format(v / total * 100) + "%", pt.x, pt.y); return;
       }
-      if (tipo === "line") { ctx.font = "500 11px Roboto, Arial, sans-serif"; ctx.fillStyle = css("--txt"); ctx.fillText(fmt1.format(v), el.x, el.y - 13); return; }
+      if (tipo === "line") { ctx.font = "500 11px Roboto, Arial, sans-serif"; ctx.fillStyle = corFora(); ctx.fillText(fmt1.format(v), el.x, el.y - 13); return; }
       const suf = (chart.options.plugins.rotulos && chart.options.plugins.rotulos.sufixo) || "";
       const ro = chart.options.plugins.rotulos || {}; const txt = (ro.decimal ? fmt1.format(v) : ro.inteiro ? fmt.format(Math.round(v)) : fmt.format(v)) + suf; ctx.font = "600 11px Roboto, Arial, sans-serif";
       const larg = ctx.measureText(txt).width;
@@ -479,7 +487,7 @@ const Rotulos = { id:"rotulos", afterDatasetsDraw(chart){
         ctx.fillStyle = "#fff";
         ctx.fillText(txt, horiz ? (el.x + el.base) / 2 : el.x, horiz ? el.y : (el.y + el.base) / 2);
       } else {
-        ctx.fillStyle = css("--txt");
+        ctx.fillStyle = corFora();
         if (horiz) { ctx.textAlign = "left"; ctx.fillText(txt, el.x + 5, el.y); ctx.textAlign = "center"; }
         else ctx.fillText(txt, el.x, el.y - 9);
       }
@@ -548,6 +556,7 @@ function grafico(id, cfg){
   if (graficos[id]) graficos[id].destroy();
   cfg.options = Object.assign({responsive:true, maintainAspectRatio:false, animation:{duration: primeira ? 1100 : 350, easing:"easeOutQuart"}}, cfg.options||{});
   graficos[id] = new Chart($(id), cfg);
+  graficos[id]._cfg = cfg;
 }
 function barrasH(id, pares, cor){
   grafico(id,{type:"bar",data:{labels:pares.map(p=>p[0]),datasets:[{label:"Unidades",data:pares.map(p=>p[1]),backgroundColor:cor||css("--marca2"),borderRadius:4}]},
@@ -1185,6 +1194,48 @@ $("tema").onclick = () => {
   try { localStorage.setItem("tema", novo); } catch (e) {}
   aplicarTema();
 };
+// ---------- Baixar gráfico como imagem (PNG em alta resolução, versão clara para slides) ----------
+function mesclar(base, extra){ const o = Array.isArray(base) ? [...base] : {...base};
+  for (const k in extra){ const v = extra[k]; o[k] = (v && typeof v === "object" && !Array.isArray(v) && typeof base?.[k] === "object" && base[k] !== null && !Array.isArray(base[k])) ? mesclar(base[k], v) : v; } return o; }
+function baixarGrafico(id){
+  const ch = graficos[id]; if (!ch || !ch._cfg) return;
+  const card = $(id).closest(".card"); const titulo = (card.querySelector("h3")?.textContent || id).trim();
+  const descricao = (card.querySelector(".sub")?.textContent || "").trim();
+  const ESCURO = "#1F2937", SUAVE = "#4B5563", GRADE = "#E5E7EB";
+  const cfg = ch._cfg, tipo = cfg.type;
+  const escalas = {}; for (const k in (cfg.options.scales || {})){ const sc = cfg.options.scales[k];
+    escalas[k] = {ticks:{color:SUAVE}, border:{color:GRADE}, grid: sc.grid && sc.grid.display === false ? {display:false} : {color:GRADE}}; }
+  const W = Math.round(ch.width) + 44;
+  // descrição quebrada em linhas que cabem na largura da imagem
+  const porLinha = Math.max(30, Math.floor((W - 44) / 6.6)), linhas = [];
+  descricao.split(/\s+/).filter(Boolean).forEach(w => { const u = linhas.length - 1; if (u >= 0 && (linhas[u] + " " + w).length <= porLinha) linhas[u] += " " + w; else linhas.push(w); });
+  const H = Math.round(ch.height) + 80 + linhas.length * 17;
+  const pad0 = (cfg.options.layout && cfg.options.layout.padding) || {}; const pn = (k) => typeof pad0 === "number" ? pad0 : (pad0[k] || 0);
+  const margem = {top: pn("top") + 18, bottom: pn("bottom") + 18, left: pn("left") + 22, right: Math.max(pn("right"), 0) + 22};
+  const opcoes = mesclar(cfg.options, {layout:{padding:margem}, responsive:false, maintainAspectRatio:false, animation:false, devicePixelRatio:3, color:SUAVE, scales:escalas,
+    plugins:{tooltip:{enabled:false}, legend:{labels:{color:ESCURO}}, title:{display:true, text:titulo, color:ESCURO, align:"start", font:{size:16, weight:"700"}, padding:{bottom: linhas.length ? 4 : 14}},
+              subtitle:{display:linhas.length>0, text:linhas, color:SUAVE, align:"start", font:{size:12, weight:"400"}, padding:{bottom:14}}}});
+  const dados = {labels: cfg.data.labels, datasets: cfg.data.datasets.map(d => tipo === "doughnut" ? {...d, borderColor:"#FFFFFF"} : {...d})};
+  const fundo = {id:"fundoBranco", beforeDraw(c){ const x=c.ctx; x.save(); x.globalCompositeOperation="destination-over"; x.fillStyle="#FFFFFF"; x.fillRect(0,0,c.width,c.height); x.restore(); }};
+  const caixa = document.createElement("div"); caixa.style.cssText = `position:fixed;left:-10000px;top:0;width:${W}px;height:${H}px`;
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H; cv.style.width = W+"px"; cv.style.height = H+"px"; caixa.appendChild(cv); document.body.appendChild(caixa);
+  EXPORTANDO = true;
+  let tmp;
+  try {
+    tmp = new Chart(cv, {type:tipo, data:dados, options:opcoes, plugins:[...(cfg.plugins||[]), fundo]});
+    tmp.draw();
+    const a = document.createElement("a");
+    const nome = titulo.normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9]+/g,"_").replace(/^_|_$/g,"").toLowerCase();
+    a.href = tmp.toBase64Image("image/png", 1); a.download = `${nome}_${new Date().toISOString().slice(0,10)}.png`; a.click();
+  } finally { EXPORTANDO = false; if (tmp) tmp.destroy(); caixa.remove(); }
+}
+document.querySelectorAll(".card canvas").forEach(cv => {
+  const card = cv.closest(".card"); if (!card || card.querySelector(".baixar-img")) return;
+  const b = document.createElement("button"); b.className = "baixar-img"; b.title = "Baixar imagem (PNG para slide)"; b.setAttribute("aria-label","Baixar imagem do gráfico");
+  b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>';
+  b.onclick = () => baixarGrafico(cv.id); card.appendChild(b);
+});
+
 aplicarTema();
 
 // ---------- Login com Google (só e-mails do domínio liberado) ----------
