@@ -213,29 +213,35 @@ export function converterInv(valores) {
   const col = {
     id: idx("contagemID"), data: idx("dataContagem"), contador: idx("contador"), pos: idx("posicao", "posição"),
     lote: idx("lote"), prod: idx("produtoID"), qtd: idx("quantidade"),
-    skuT: idx("SKU INV X TPL"), loteT: idx("BATCH INV X TPL"), qtdT: idx("QTD INV X TPL"),
+    skuInv: idx("SKU INV(EAN)"), skuT: idx("SKU INV X TPL"), loteT: idx("BATCH INV X TPL"), qtdT: idx("QTD INV X TPL"),
     aS: idx("ACUR. SKU"), aB: idx("ACUR. BATCH"), aQ: idx("ACUR. QTD"), aP: idx("ACUR. POS."),
   };
   if (col.data < 0 || col.pos < 0 || col.aP < 0)
     throw new Error("Aba de inventário sem as colunas 'dataContagem', 'posicao' e 'ACUR. POS.'.");
   const g = (lin, k) => (col[k] < 0 ? "" : lin[col[k]]);
-  const out = [];
+  const out = [], semContagem = [];
   for (const lin of valores.slice(1)) {
     const data = dataInv(g(lin, "data"));
     const pos = texto(g(lin, "pos")).toUpperCase();
-    if (!data || !pos) continue;
+    if (!data || !pos) {
+      // linha só com o lado do sistema (SKU/lote/qtd TPL) e sem contagem: entra no denominador da acuracidade por família
+      const sT = texto(g(lin, "skuT")).toUpperCase();
+      if (sT) semContagem.push({ skuT: sT, loteT: texto(g(lin, "loteT")), qtdT: numero(g(lin, "qtdT")) });
+      continue;
+    }
     const partes = pos.split(".");
     const rua = ((partes[1] || "").match(/^[A-Z]+/) || ["?"])[0];
     const prod = texto(g(lin, "prod")).toUpperCase();
     const skuT = texto(g(lin, "skuT")).toUpperCase();
+    const skuInv = texto(g(lin, "skuInv")).toUpperCase();
     out.push({
       id: texto(g(lin, "id")), data, contador: texto(g(lin, "contador")), pos, rua,
-      lote: texto(g(lin, "lote")), prod, qtd: numero(g(lin, "qtd")),
+      lote: texto(g(lin, "lote")), prod, skuInv, qtd: numero(g(lin, "qtd")),
       skuT, loteT: texto(g(lin, "loteT")), qtdT: g(lin, "qtdT") === "" || g(lin, "qtdT") === undefined ? null : numero(g(lin, "qtdT")),
       aS: acerto(g(lin, "aS")), aB: acerto(g(lin, "aB")), aQ: acerto(g(lin, "aQ")), aP: acerto(g(lin, "aP")) ?? 0,
     });
   }
-  return out;
+  return { linhas: out, semContagem };
 }
 // datas do inventário: serial do Sheets, "dd/mm/aaaa hh:mm:ss" ou ISO
 function dataInv(v) { return data(v); }
@@ -274,12 +280,12 @@ export default async (req) => {
     if (rec.status === "fulfilled") {
       try { recebimentos = converterReceb(rec.value); } catch (e) { erroReceb = String(e.message || e); }
     } else erroReceb = String(rec.reason?.message || rec.reason);
-    let inventario = [], erroInv = null;
+    let inventario = [], inventarioSemContagem = [], erroInv = null;
     if (inv.status === "fulfilled") {
-      try { inventario = converterInv(inv.value); } catch (e) { erroInv = String(e.message || e); }
+      try { const c = converterInv(inv.value); inventario = c.linhas; inventarioSemContagem = c.semContagem; } catch (e) { erroInv = String(e.message || e); }
     } else erroInv = String(inv.reason?.message || inv.reason);
 
-    const corpo = JSON.stringify({ atualizadoEm: new Date().toISOString(), registros: converter(dev.value), recebimentos, erroReceb, inventario, erroInv });
+    const corpo = JSON.stringify({ atualizadoEm: new Date().toISOString(), registros: converter(dev.value), recebimentos, erroReceb, inventario, inventarioSemContagem, erroInv });
     CACHE = { t: Date.now(), corpo };
     return resposta(corpo);
   } catch (e) {
