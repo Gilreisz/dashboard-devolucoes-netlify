@@ -361,7 +361,7 @@
       </div></section>
 
       <section class="pag" id="p-ifam"><div class="grid">
-        <div class="card"><h3>Acuracidade por família</h3><div class="sub">Acuraciade por familia - Itens.</div><div class="ch alto"><canvas id="cIFamAcur"></canvas></div></div>
+        <div class="card"><h3>Acuracidade por família</h3><div class="sub">Igual à planilha: unidades contadas com lote ✅ ÷ unidades do sistema (inclui itens do sistema que não foram encontrados na contagem), por família, máx. 100%. Total geral = média das famílias. Linha vermelha = meta 98%.</div><div class="ch alto"><canvas id="cIFamAcur"></canvas></div></div>
         <div class="card"><h3>% do inventário por família</h3><div class="sub">Participação de cada família nas unidades contadas.</div><div class="ch alto"><canvas id="cIFamPct"></canvas></div></div>
         <div class="card full"><div class="barra"><h3>Resumo por família</h3><span class="info2" id="iFamInfo"></span></div>
           <div class="tab"><table><thead><tr><th>Família</th><th class="n">Qtd contada (lote ✅)</th><th class="n">Qtd sistema</th><th class="n">Acuracidade</th><th class="n">Und. em posições divergentes</th><th class="n">Posições</th><th class="n">Unidades contadas</th><th class="n">% do inventário</th></tr></thead><tbody id="tbodyFam"></tbody></table></div></div>
@@ -1044,16 +1044,17 @@ function renderInv(){
   const fa = fams.filter(x=>x.f!=="Sem família");
   const vt = fa.filter(x=>x.invOk!==0); const totalGeral = vt.length ? vt.reduce((s,x)=>s+x.acc,0)/vt.length : null;
   const labF = [...fa.map(x=>x.f), "Total geral"], valF = [...fa.map(x=>r1(x.acc)), r1(totalGeral)];
+  // Cor gradual: verde na meta; abaixo dela vai de amarelo (perto) até vermelho (longe)
   const corGradiente = (v) => {
     const META = 98;     // a partir daqui fica verde
     const LIMITE = 75;   // daqui para baixo fica vermelho total
     if (v === null) return "#64748B";
-    if (v >= META) return "#2E9E6B";                          // verde
-    const t = Math.min(1, (META - v) / (META - LIMITE));      // 0 = colado na meta, 1 = no limite
+    if (v >= META) return "#2E9E6B";
+    const t = Math.min(1, (META - v) / (META - LIMITE));
     const tom = 50 * (1 - t);                                 // 50 = amarelo, 0 = vermelho
     return `hsl(${tom}, 85%, 52%)`;
   };
-  grafico("cIFamAcur",{type:"bar",data:{labels:labF,datasets:[{label:"Acuracidade",data:valF,backgroundColor:valF.map((v,i)=>i===valF.length-1?css("--marca2"):corPct(v)),borderRadius:6,maxBarThickness:48}]},
+  grafico("cIFamAcur",{type:"bar",data:{labels:labF,datasets:[{label:"Acuracidade",data:valF,backgroundColor:valF.map((v,i)=>i===valF.length-1?css("--marca2"):corGradiente(v)),borderRadius:6,maxBarThickness:48}]},
     options:{layout:{padding:{top:24}},plugins:{legend:{display:false},rotulos:{sufixo:"%",decimal:true},linhaMeta:{valor:98,texto:"Meta 98%",cor:"#EF4444"},
       tooltip:{callbacks:{label:c=>{ if(c.dataIndex===fa.length) return ` Média das famílias: ${fmt1.format(totalGeral)}%`; const x=fa[c.dataIndex]; return [` ${fmt1.format(x.acc)}%`, ` ${fmt.format(x.loteOk)} un. contadas com lote ✅`, ` ${fmt.format(x.sist)} un. no sistema`]; }}}},
       scales:{y:{beginAtZero:true,max:110,grid:{color:css("--grid")},ticks:{stepSize:10,callback:v=>v<=100?v+"%":""}},x:{grid:{display:false},ticks:{autoSkip:false,maxRotation:45,minRotation:0}}}}});
