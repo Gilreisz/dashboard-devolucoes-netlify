@@ -490,14 +490,23 @@ const Rotulos = { id:"rotulos", afterDatasetsDraw(chart){
 Chart.register(Rotulos);
 
 // Linha horizontal de meta (ex.: SLA)
-const LinhaMeta = { id:"linhaMeta", beforeDatasetsDraw(chart, _a, o){
-  if (!o || o.valor === undefined) return;
-  const y = chart.scales.y.getPixelForValue(o.valor), {left, right} = chart.chartArea, ctx = chart.ctx;
-  ctx.save(); ctx.strokeStyle = o.cor || "#EF4444"; ctx.lineWidth = 2.5; ctx.setLineDash(o.tracejado ? [6,4] : []);
-  ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(right, y); ctx.stroke();
-  ctx.setLineDash([]); ctx.fillStyle = o.cor || "#EF4444"; ctx.font = "700 11px Roboto, Arial, sans-serif"; ctx.textAlign = "left"; ctx.textBaseline = "bottom";
-ctx.fillText(o.texto || "", left + 4, y - 4); ctx.restore();
-}};
+const LinhaMeta = { id:"linhaMeta",
+  // linha atrás das barras (os números ficam por cima dela)
+  beforeDatasetsDraw(chart, _a, o){
+    if (!o || o.valor === undefined) return;
+    const y = chart.scales.y.getPixelForValue(o.valor), {left, right} = chart.chartArea, ctx = chart.ctx;
+    ctx.save(); ctx.strokeStyle = o.cor || "#EF4444"; ctx.lineWidth = 2.5; ctx.setLineDash(o.tracejado ? [6,4] : []);
+    ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(right, y); ctx.stroke(); ctx.restore();
+  },
+  // texto: dentro, no canto direito (padrão) ou fora, à direita do gráfico (fora:true)
+  afterDatasetsDraw(chart, _a, o){
+    if (!o || o.valor === undefined || !o.texto) return;
+    const y = chart.scales.y.getPixelForValue(o.valor), {right} = chart.chartArea, ctx = chart.ctx;
+    ctx.save(); ctx.fillStyle = o.cor || "#EF4444"; ctx.font = "700 11px Roboto, Arial, sans-serif";
+    if (o.fora){ ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(o.texto, right + 8, y); }
+    else { ctx.textAlign = "right"; ctx.textBaseline = "bottom"; ctx.fillText(o.texto, right - 4, y - 4); }
+    ctx.restore();
+  }};
 Chart.register(LinhaMeta);
 
 const dt = (s) => s ? new Date(s) : null;
@@ -1055,7 +1064,7 @@ function renderInv(){
     return `hsl(${tom}, 85%, 52%)`;
   };
   grafico("cIFamAcur",{type:"bar",data:{labels:labF,datasets:[{label:"Acuracidade",data:valF,backgroundColor:valF.map((v,i)=>i===valF.length-1?css("--marca2"):corGradiente(v)),borderRadius:6,maxBarThickness:48}]},
-    options:{layout:{padding:{top:24}},plugins:{legend:{display:false},rotulos:{sufixo:"%",decimal:true},linhaMeta:{valor:98,texto:"Meta 98%",cor:"#EF4444"},
+    options:{layout:{padding:{top:24,right:66}},plugins:{legend:{display:false},rotulos:{sufixo:"%",decimal:true},linhaMeta:{valor:98,texto:"Meta 98%",cor:"#EF4444",fora:true},
       tooltip:{callbacks:{label:c=>{ if(c.dataIndex===fa.length) return ` Média das famílias: ${fmt1.format(totalGeral)}%`; const x=fa[c.dataIndex]; return [` ${fmt1.format(x.acc)}%`, ` ${fmt.format(x.loteOk)} un. contadas com lote ✅`, ` ${fmt.format(x.sist)} un. no sistema`]; }}}},
       scales:{y:{beginAtZero:true,max:110,grid:{color:css("--grid")},ticks:{stepSize:10,callback:v=>v<=100?v+"%":""}},x:{grid:{display:false},ticks:{autoSkip:false,maxRotation:45,minRotation:0}}}}});
   const fp = [...fams].sort((a,b)=>b.un-a.un);
