@@ -199,6 +199,7 @@
     <nav data-sec="inv" hidden>
       <button data-p="igeral" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Visão geral</button>
       <button data-p="iacur"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Acuracidade</button>
+      <button data-p="ifam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Famílias</button>
       <button data-p="idiv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20z"/><path d="M12 10v4"/><path d="M12 17h.01"/></svg>Divergências</button>
       <button data-p="ireg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Contagens</button>
     </nav>
@@ -223,6 +224,7 @@
       <label for="iIni">Contagem de</label><input type="date" id="iIni">
       <label for="iFim">até</label><input type="date" id="iFim">
       <label for="iRua">Rua</label><select id="iRua"></select>
+      <label for="iFam">Família</label><select id="iFam"></select>
       <label for="iSit">Situação</label><select id="iSit"><option value="">Todas</option><option value="1">Certas</option><option value="0">Divergentes</option></select>
       <label for="iCont" id="iContL">Contador</label><select id="iCont"></select>
     </div>
@@ -346,20 +348,27 @@
       <div class="erro" id="invMsg" hidden></div>
 
       <section class="pag" id="p-igeral"><div class="grid">
-        <div class="card full"><div class="barra"><h3>Posições contadas por dia</h3><span class="info2" id="iDiaInfo"></span></div><div class="sub">Cada contagem de posição, separada entre certa e divergente (ACUR. POS.).</div><div class="ch"><canvas id="cIDia"></canvas></div></div>
+        <div class="card full"><div class="barra"><h3>Posições contadas por dia</h3><span class="info2" id="iDiaInfo"></span></div><div class="sub">Posições contadas em cada dia. Uma posição só é certa se todas as linhas dela estiverem certas.</div><div class="ch"><canvas id="cIDia"></canvas></div></div>
         <div class="card full"><h3>Acuracidade por dia</h3><div class="sub">% de posições certas em cada dia de contagem.</div><div class="ch"><canvas id="cIAcurDia"></canvas></div></div>
         <div class="card"><h3>SKUs contados por dia</h3><div class="sub">Contagens com produto (posições vazias não entram).</div><div class="ch"><canvas id="cISkuDia"></canvas></div></div>
         <div class="card"><h3>Posições por rua</h3><div class="sub">Quantas posições foram contadas em cada rua.</div><div class="ch"><canvas id="cIRuaPos"></canvas></div></div>
       </div></section>
 
       <section class="pag" id="p-iacur"><div class="grid">
-        <div class="card full"><h3>Acuracidade por critério</h3><div class="sub">% de contagens certas em cada critério: SKU, lote (batch), quantidade e posição (todos certos).</div><div class="ch"><canvas id="cITipo"></canvas></div></div>
+        <div class="card full"><h3>Acuracidade por critério</h3><div class="sub">% de posições certas em cada critério: SKU, lote (batch), quantidade e posição (tudo certo). A posição só é certa se todas as linhas dela estiverem certas.</div><div class="ch"><canvas id="cITipo"></canvas></div></div>
         <div class="card full"><h3>Acuracidade por critério e dia</h3><div class="sub">Evolução diária de cada critério.</div><div class="ch"><canvas id="cITipoDia"></canvas></div></div>
         <div class="card full"><h3>Acuracidade por rua</h3><div class="sub">% de posições certas em cada rua.</div><div class="ch"><canvas id="cIRuaAcur"></canvas></div></div>
       </div></section>
 
+      <section class="pag" id="p-ifam"><div class="grid">
+        <div class="card"><h3>Acuracidade por família</h3><div class="sub">% de posições certas com SKU da família (todas as linhas da família na posição certas). Linha vermelha = meta 98%.</div><div class="ch alto"><canvas id="cIFamAcur"></canvas></div></div>
+        <div class="card"><h3>% do inventário por família</h3><div class="sub">Participação de cada família nas unidades contadas.</div><div class="ch alto"><canvas id="cIFamPct"></canvas></div></div>
+        <div class="card full"><div class="barra"><h3>Resumo por família</h3><span class="info2" id="iFamInfo"></span></div>
+          <div class="tab"><table><thead><tr><th>Família</th><th class="n">Posições</th><th class="n">Certas</th><th class="n">Divergentes</th><th class="n">Acuracidade</th><th class="n">Unidades contadas</th><th class="n">% do inventário</th><th class="n">SKUs</th></tr></thead><tbody id="tbodyFam"></tbody></table></div></div>
+      </div></section>
+
       <section class="pag" id="p-idiv"><div class="grid">
-        <div class="card"><h3>Itens com mais divergências</h3><div class="sub">SKUs com mais posições divergentes.</div><div class="ch alto"><canvas id="cIDivSku"></canvas></div></div>
+        <div class="card"><h3>Itens com mais divergências</h3><div class="sub">SKUs com mais linhas de contagem divergentes.</div><div class="ch alto"><canvas id="cIDivSku"></canvas></div></div>
         <div class="card"><h3>Ruas com mais divergências</h3><div class="sub">Posições divergentes por rua (passe o mouse para ver o %).</div><div class="ch alto"><canvas id="cIDivRua"></canvas></div></div>
         <div class="card full"><h3>Tipo de divergência</h3><div class="sub">Uma posição pode ter mais de um tipo de erro.</div><div class="ch"><canvas id="cIDivTipo"></canvas></div></div>
       </div></section>
@@ -908,21 +917,48 @@ function baixarCSVDSla(){
 }
 
 // ================= INVENTÁRIO =================
+// Família de cada SKU (lista enviada pelo Gilberto). SKU fora da lista = "Sem família".
+const FAM={"LU1002B1-BR":"Colchão","1205-5-US-01500":"Fita Kikoo","LFCG4702-BR":"Capa Mood","LFCG4302-BR":"Capa Mood","LFCG4703-BR":"Capa Mood","LFBG4304-BR":"Capa Mood","NBC2002-BR":"Pillow-top","F-BL1002HS-BR":"Capa Colchão","F-LU1001B2-BR":"Capa Colchão","LP6223-BR":"Protetor","LR1121-BR":"Edredom","LR1123-BR":"Edredom","LP6222-BR":"Protetor","LTSH1002-FIT-BR":"Jogo de Cama","LTSH5004-FLAT-BR":"Jogo de Cama","LTSH4000-PC-BR":"Jogo de Cama","LTSH4002-FLAT-BR":"Jogo de Cama","NBC3001-BR":"Pillow-top","LTSH1002-FLAT-BR":"Jogo de Cama","LTSH5005-FIT-BR":"Jogo de Cama","NBC3002-BR":"Pillow-top","ON1004CHB-BR":"Colchão","AL3011-BR":"Travesseiro","LBOX1004-BR":"Cama","ALTP1001-BR":"Travesseiro","LU1004-BR":"Colchão","LU1001-BR":"Colchão","ON1003CHB-BR":"Colchão","NC1402-BR":"Cabeceira Cama","E-ALMA1001-BR":"Travesseiro","ALCA1001-BR":"Travesseiro","ALDC1001-BR":"Travesseiro","LP9005-BR":"Protetor","LP9001-BR":"Protetor","NBC3004-BR":"Pillow-top","LP9002-BR":"Protetor","LP9003-BR":"Protetor","LP9004-BR":"Protetor","NBC2005-BR":"Pillow-top","NBC2001-BR":"Pillow-top","NBC2004-BR":"Pillow-top","LTSH1005-FIT-BR":"Jogo de Cama","ON1001HB-BR":"Colchão","LU1001B2-BR":"Colchão","LFBG4702-BR":"Capa Mood","LEBG1005-BR":"Cama","LEBG1002-BR":"Cama","LEBG1001-BR":"Cama","LECG1004-BR":"Cabeceira Cama","LECG1003-BR":"Cabeceira Cama","LECG1002-BR":"Cabeceira Cama","LFBG4201-BR":"Capa Mood","LFBG4202-BR":"Capa Mood","LFBG4101-BR":"Capa Mood","LFBG4502-BR":"Capa Mood","LFBG4105-BR":"Capa Mood","LBOX1003-BR":"Cama","LBB1003-BR":"Cama","LTSH1005-BR":"Jogo de Cama","SI2003-BR":"Colchão","LFCG4403-BR":"Capa Mood","LFCG4503-BR":"Capa Mood","LFCG4304-BR":"Capa Mood","LFCG4404-BR":"Capa Mood","LFCG4202-BR":"Capa Mood","LFCG4704-BR":"Capa Mood","LFCG4204-BR":"Capa Mood","LFCG4102-BR":"Capa Mood","LEBG1003-BR":"Cama","LFCG4104-BR":"Capa Mood","LFCG4504-BR":"Capa Mood","LFBG4503-BR":"Capa Mood","LFBG4103-BR":"Capa Mood","LFBG4404-BR":"Capa Mood","LFCG4303-BR":"Capa Mood","LFBG4302-BR":"Capa Mood","LFBG4402-BR":"Capa Mood","LFBG4102-BR":"Capa Mood","LFBG4203-BR":"Capa Mood","LFBG4703-BR":"Capa Mood","DCLS5002-BR":"Capa Edredom","F-ON1004-BR":"Capa Colchão","F-LU1003B2-BR":"Capa Colchão","ALCO1001-BR":"Travesseiro","LE4245-BR":"Cama","ON1001-BR":"Colchão","NBC3003-BR":"Pillow-top","NC1403-BR":"Cabeceira Cama","NC1401-BR":"Cabeceira Cama","ON1005CHB-BR":"Colchão","ON2004MC-BR":"Colchão","NC1504-BR":"Cabeceira Cama","NC1503-BR":"Cabeceira Cama","LU2003MC-BR":"Colchão","LE4244-BR":"Cama","LU2002FC-BR":"Colchão","ON1003-BR":"Colchão","LTSH4005-FIT-BR":"Jogo de Cama","NBC3005-BR":"Pillow-top","LTSH5002-FIT-BR":"Jogo de Cama","ON2005M-BR":"Colchão","NC1405-BR":"Cabeceira Cama","F-ON1004C-BR":"Capa Colchão","SI2005-BR":"Colchão","NC1502-BR":"Cabeceira Cama","DCLS1003-BR":"Capa Edredom","LTSH1003-FIT-BR":"Jogo de Cama","LTSH4003-FIT-BR":"Jogo de Cama","NC1404-BR":"Cabeceira Cama","LBB1001-BR":"Cama","LBB1005-BR":"Cama","NC1505-BR":"Cabeceira Cama","LBB1002-BR":"Cama","F-BL1001HS-BR":"Capa Colchão","LTSH4005-BR":"Jogo de Cama","LTSH5001-FLAT-BR":"Jogo de Cama","LTSH5002-FLAT-BR":"Jogo de Cama","LE4242-BR":"Cama","LTSH10003-BR":"Jogo de Cama","LE4241-BR":"Cama","LTSH4002-FIT-BR":"Jogo de Cama","LUT1001-BR":"Travesseiro","LU1001HB-BR":"Colchão","F-LU1004B2-BR":"Capa Colchão","F-LU1003HB-IM":"Capa Colchão","F-BL1003HS-BR":"Capa Colchão","F-ON1003C-BR":"Capa Colchão","DCLS4003-BR":"Capa Edredom","LBOX1002-BR":"Cama","LBAU1003-BR":"Cama","LTSH5000-PC-BR":"Jogo de Cama","LTSH1004-FLAT-BR":"Jogo de Cama","DCLS4002-BR":"Capa Edredom","DCLS1002-BR":"Capa Edredom","DCLS5001-BR":"Capa Edredom","DCLS4001-BR":"Capa Edredom","LTSH4004-FLAT-BR":"Jogo de Cama","LTSH5001-FIT-BR":"Jogo de Cama","LTSH4003-BR":"Jogo de Cama","F-LU1002B1-BR":"Capa Colchão","LP6224-BR":"Protetor","ON2003MC-BR":"Colchão","LTSH4001-FLAT-BR":"Jogo de Cama","LTSH5003-FIT-BR":"Jogo de Cama","LTSH5004-FIT-BR":"Jogo de Cama","LTSH1001-FIT-BR":"Jogo de Cama","LU2005MC-BR":"Colchão","SI2002-BR":"Colchão","ON1001CHB-BR":"Colchão","LTSH4004-FIT-BR":"Jogo de Cama","LTSH4001-FIT-BR":"Jogo de Cama","F-LU1002B2-BR":"Capa Colchão","F-LU1003B1-BR":"Capa Colchão","F-BL1004HS-BR":"Capa Colchão","LTSH5004-BR":"Jogo de Cama","DCLS5003-BR":"Capa Edredom","DCLS1001-BR":"Capa Edredom","LP6221-BR":"Protetor","NBC2003-BR":"Pillow-top","LTSH1000-PC-BR":"Jogo de Cama","LU1002B3-BR":"Colchão","LTSH10005-BR":"Jogo de Cama","LTSH10002-BR":"Jogo de Cama","LTSH10001-BR":"Jogo de Cama","LU1004B3-BR":"Colchão","F-LU1001HB-BR":"Capa Colchão","LUT2001-BR":"Travesseiro","LTSH1003-BR":"Jogo de Cama","LBOX1001-BR":"Cama","LBOX1005-BR":"Cama","ALVS1001-BR":"Travesseiro","ON2003FC-BR":"Colchão","LFBG4704-BR":"Capa Mood","LFBG4504-BR":"Capa Mood","LFBG4403-BR":"Capa Mood","LFBG4303-BR":"Capa Mood","LFBG4204-BR":"Capa Mood","LFCG4103-BR":"Capa Mood","LFCG4203-BR":"Capa Mood","LP6225-BR":"Protetor","LFCG4502-BR":"Capa Mood","LFBG4104-BR":"Capa Mood","LFCG4402-BR":"Capa Mood","LU1002CHB-BR":"Colchão","C-ALDC1001-BR":"Caixa Travesseiro","ALMA1001-BR":"Travesseiro","ON2004FC-BR":"Colchão","ON2004M-BR":"Colchão","ON2001FC-BR":"Colchão","ON2004F-BR":"Colchão","ON2001M-BR":"Colchão","ON2002M-BR":"Colchão","ON2002FC-BR":"Colchão","LTSH10004-BR":"Jogo de Cama","LTSH5001-BR":"Jogo de Cama","LTSH4002-BR":"Jogo de Cama","LTSH4001-BR":"Jogo de Cama","LTSH5005-BR":"Jogo de Cama","LTSH5003-BR":"Jogo de Cama","LTSH5002-BR":"Jogo de Cama","LTSH4004-BR":"Jogo de Cama","ALEX2001-BR":"Travesseiro","BL2003HS-BR":"Colchão","LTSH1004-FIT-BR":"Jogo de Cama","LTSH9004-FLAT-BR":"Jogo de Cama","LOS7003-FIT-BR":"Jogo de Cama","LOS5002-FLAT-BR":"Jogo de Cama","LTSH9003-FIT-BR":"Jogo de Cama","LTSH1001-FLAT-BR":"Jogo de Cama","LOS5002-FIT-BR":"Jogo de Cama","LOS7002-FLAT-BR":"Jogo de Cama","LOS7002-FIT-BR":"Jogo de Cama","LOS5004-FLAT-BR":"Jogo de Cama","LOS7004-FIT-BR":"Jogo de Cama","LOS5003-FIT-BR":"Jogo de Cama","LTSH9002-FIT-BR":"Jogo de Cama","LTSH9002-FLAT-BR":"Jogo de Cama","LOS7000-PC-BR":"Jogo de Cama","LR1122-BR":"Edredom","ON2005F-BR":"Colchão","LU1005HB-BR":"Colchão","LBAU1002-BR":"Cama","LBB1004-BR":"Cama","DCLB5002-BR":"Capa Edredom","DCLB7002-BR":"Capa Edredom","DCLS9002-BR":"Capa Edredom","LOS7004-FLAT-BR":"Jogo de Cama","DCLB7003-BR":"Capa Edredom","DCLB5003-BR":"Capa Edredom","DCLS9003-BR":"Capa Edredom","LOS5004-FIT-BR":"Jogo de Cama","ON2002MC-BR":"Colchão","LU1003B1-BR":"Colchão","LU2002M-BR":"Colchão","LU2005F-BR":"Colchão","LU2004F-BR":"Colchão","BL1003HS-BR":"Colchão","LU1001B1-BR":"Colchão","F-ON1005-BR":"Capa Colchão","NC1501-BR":"Cabeceira Cama","BRC-LE1000-BR":"Insumos","RCP-LE1000-BR":"Insumos","RC-LE1000-BR":"Insumos","C-LE4243-BR":"Insumos","C-LE4241-BR":"Insumos","C-LE4242-BR":"Insumos","LE4243-BR":"Cama","LE5243-BR":"Cama","LE5242-BR":"Cama","LE5245-BR":"Cama","LU2004M-BR":"Colchão","LU1003B2-BR":"Colchão","F-LU1004C-BR":"Capa Colchão","F-LU1003C-BR":"Capa Colchão","F-LU1001-BR":"Capa Colchão","F-LU1004-BR":"Capa Colchão","F-LU1005C-BR":"Capa Colchão","F-LU1001C-BR":"Capa Colchão","F-ON1003-BR":"Capa Colchão","F-ON1002C-BR":"Capa Colchão","F-LU1003-BR":"Capa Colchão","LU2003M-BR":"Colchão","LU2001M-BR":"Colchão","LU1003CHB-BR":"Colchão","ON1004HB-BR":"Colchão","ON2001MC-BR":"Colchão","ON2001F-BR":"Colchão","C-SI2004-BR":"Caixa Colchão","C-SI2005-BR":"Caixa Colchão","C-SI2002-BR":"Caixa Colchão","C-SI2003-BR":"Caixa Colchão","SI2004-BR":"Colchão","LU1001B3-BR":"Colchão","BL2002HS-BR":"Colchão","LU2003FC-BR":"Colchão","LU1002B2-BR":"Colchão","LU1003B3-BR":"Colchão","LU1003-BR":"Colchão","LBAU1005-BR":"Cama","LTSH1002-BR":"Jogo de Cama","LU2001FC-BR":"Colchão","LU2001MC-BR":"Colchão","LU2005FC-BR":"Colchão","LU2002F-BR":"Colchão","LU2003F-BR":"Colchão","F-ON1002-BR":"Capa Colchão","F-CL1003-BR":"Capa Colchão","F-CL1002-BR":"Capa Colchão","F-CL1001-BR":"Capa Colchão","LU1004B2-BR":"Colchão","LU2004MC-BR":"Colchão","LU2004FC-BR":"Colchão","ON2005FC-BR":"Colchão","CL1001FC-BRA":"Colchão","CL1001M-BRA":"Colchão","CL1003M-BRA":"Colchão","CL1003FC-BRA":"Colchão","ON2002F-BR":"Colchão","ON2005MC-BR":"Colchão","LU2005M-BR":"Colchão","LU2002MC-BR":"Colchão","BL1001HS-BR":"Colchão","BL1004HS-BR":"Colchão","LU1002C-BR":"Colchão","ON1002C-BR":"Colchão","BL1002HS-BR":"Colchão","LU3002-BR":"Colchão","BL2001HS-BR":"Colchão","CL1002M-BR":"Colchão","CL1002MC-BR":"Colchão","ON2003M-BR":"Colchão","CL1003MC-BR":"Colchão","LU3001-BR":"Colchão","LU3003-BR":"Colchão","LU3004-BR":"Colchão","CL1001F-BR":"Colchão","CL1002FC-BR":"Colchão","CL1004M-BR":"Colchão","CL1004MC-BR":"Colchão","CL1005F-BR":"Colchão","LTSH9002-BR":"Jogo de Cama","LTSH9003-BR":"Jogo de Cama","LTSH9004-BR":"Jogo de Cama","LOS5002-BR":"Jogo de Cama","LOS5003-BR":"Jogo de Cama","LOS5004-BR":"Jogo de Cama","LOS7002-BR":"Jogo de Cama","LOS7003-BR":"Jogo de Cama","LOS7004-BR":"Jogo de Cama"};
+const normSku = (s) => String(s||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+const FAM_N = {}; for (const [k,v] of Object.entries(FAM)) FAM_N[normSku(k)] = v;
+const FAM_CACHE = new Map();
+function familiaSku(s){
+  const n = normSku(s); if (!n) return null;
+  if (FAM_CACHE.has(n)) return FAM_CACHE.get(n);
+  let f = FAM_N[n] || null;
+  if (!f && n.length >= 6){ const c = Object.keys(FAM_N).filter(k=>k.startsWith(n)); const fs=[...new Set(c.map(k=>FAM_N[k]))]; if (fs.length===1) f = fs[0]; }
+  if (!f && n.length >= 6){ const c = Object.keys(FAM_N).filter(k=>n.startsWith(k)); if (c.length){ c.sort((a,b)=>b.length-a.length); f = FAM_N[c[0]]; } }
+  FAM_CACHE.set(n, f); return f;
+}
+const familiaDe = (r) => familiaSku(r.skuT) || familiaSku(r.prod) || (r.prod || r.skuT ? "Sem família" : null);
+
 let DADOS_INV = [], ERRO_INV = null;
 const dataInvBR = (s) => s ? s.slice(8,10)+"/"+s.slice(5,7) : "";
 function montarFiltrosInv(){
   const uniq = (k) => [...new Set(DADOS_INV.map(r=>r[k]))].filter(Boolean).sort((a,b)=>a.localeCompare(b,"pt-BR"));
+  DADOS_INV.forEach(r=>{ r.fam = familiaDe(r); });
   preencherSelect($("iRua"), uniq("rua"));
+  preencherSelect($("iFam"), uniq("fam"));
   const cont = uniq("contador"); preencherSelect($("iCont"), cont); $("iCont").hidden = $("iContL").hidden = !cont.length;
   const d = DADOS_INV.map(r=>r.data).sort();
   if (d.length && !$("iIni").value) $("iIni").value = d[0].slice(0,10);
   if (d.length && !$("iFim").value) $("iFim").value = d[d.length-1].slice(0,10);
 }
 function filtradosInv(){
-  const ini=$("iIni").value, fim=$("iFim").value, rua=$("iRua").value, sit=$("iSit").value, cont=$("iCont").value;
-  return DADOS_INV.filter(r => (!ini||r.data.slice(0,10)>=ini) && (!fim||r.data.slice(0,10)<=fim) && (!rua||r.rua===rua) && (sit===""||String(r.aP)===sit) && (!cont||r.contador===cont));
+  const ini=$("iIni").value, fim=$("iFim").value, rua=$("iRua").value, sit=$("iSit").value, cont=$("iCont").value, fam=$("iFam").value;
+  const base = DADOS_INV.filter(r => (!ini||r.data.slice(0,10)>=ini) && (!fim||r.data.slice(0,10)<=fim) && (!rua||r.rua===rua) && (!cont||r.contador===cont) && (!fam||r.fam===fam));
+  if (sit==="") return base;
+  const st = new Map(agruparPos(base).map(g=>[g.pos, String(g.aP)]));   // situação da POSIÇÃO
+  return base.filter(r => st.get(r.pos)===sit);
 }
-const pctI = (a) => a.length ? a.filter(r=>r.aP===1).length / a.length * 100 : null;
+// Acuracidade por POSIÇÃO: a posição só é certa se todas as linhas dela estiverem certas
+function agruparPos(rows){
+  const m = new Map();
+  for (const r of rows){ let g=m.get(r.pos); if(!g){ g={pos:r.pos, rua:r.rua, linhas:[]}; m.set(r.pos,g); } g.linhas.push(r); }
+  const crit = (ls,k) => { const v=ls.map(r=>r[k]).filter(x=>x!==null && x!==undefined); return v.length ? (v.every(x=>x===1)?1:0) : null; };
+  return [...m.values()].map(g => Object.assign(g, {aP: g.linhas.every(r=>r.aP===1)?1:0, aS:crit(g.linhas,"aS"), aB:crit(g.linhas,"aB"), aQ:crit(g.linhas,"aQ")}));
+}
+const pctI = (rows) => { const p=agruparPos(rows); return p.length ? p.filter(x=>x.aP===1).length / p.length * 100 : null; };
 const corPct = (v) => v===null ? css("--sem") : v>=98 ? css("--saud") : v>=95 ? css("--marca") : css("--desc");
 function errosDe(r){ const e=[]; if(r.aS===0) e.push("SKU"); if(r.aB===0) e.push("Lote"); if(r.aQ===0) e.push("Quantidade"); if(!e.length && r.aP===0) e.push("Posição"); return e; }
 const skuDe = (r) => r.skuT || r.prod || "";
@@ -933,50 +969,52 @@ function renderInv(){
   if (vazio){ $("invMsg").textContent = "Não consegui carregar a planilha de inventário.\n\n" + (ERRO_INV || "A aba não retornou registros."); return; }
   const rows = filtradosInv();
   const comSku = rows.filter(r=>r.prod);
-  const certas = rows.filter(r=>r.aP===1).length, div = rows.length - certas;
-  contar("kIPos", rows.length, v=>fmt.format(Math.round(v)));
-  $("kIPosS").textContent = fmt.format(new Set(rows.map(r=>r.pos)).size) + " posições diferentes";
+  const P = agruparPos(rows);
+  const certas = P.filter(g=>g.aP===1).length, div = P.length - certas;
+  contar("kIPos", P.length, v=>fmt.format(Math.round(v)));
+  $("kIPosS").textContent = fmt.format(rows.length) + " linhas de contagem";
   contar("kISku", comSku.length, v=>fmt.format(Math.round(v)));
   $("kISkuS").textContent = fmt.format(new Set(comSku.map(skuDe)).size) + " SKUs diferentes · " + fmt.format(comSku.reduce((s,r)=>s+r.qtd,0)) + " un.";
   const ag = pctI(rows);
   contar("kIAcur", ag, v=>fmt1.format(v)+"<small>%</small>");
-  $("kIAcurS").textContent = fmt.format(certas) + " de " + fmt.format(rows.length) + " posições certas";
+  $("kIAcurS").textContent = fmt.format(certas) + " de " + fmt.format(P.length) + " posições certas";
   const dias = [...new Set(rows.map(r=>r.data.slice(0,10)))].sort();
   const ult = dias[dias.length-1];
   const rUlt = rows.filter(r=>r.data.slice(0,10)===ult);
   const ad = pctI(rUlt);
   $("kIDia").innerHTML = ad===null ? "–" : fmt1.format(ad)+"<small>%</small>"; $("kIDia").style.color = ad===null ? "" : (ad>=98 ? "var(--verde-txt)" : ad>=95 ? "var(--marca)" : "var(--verm-txt)");
-  $("kIDiaS").textContent = ult ? dataBR(ult).slice(0,10) + " · " + fmt.format(rUlt.length) + " posições" : "–";
+  $("kIDiaS").textContent = ult ? dataBR(ult).slice(0,10) + " · " + fmt.format(agruparPos(rUlt).length) + " posições" : "–";
   $("kIDiv").textContent = fmt.format(div);
 
   // por dia
   const dv = dias.slice(-30);
   $("iDiaInfo").textContent = dias.length > 30 ? "últimos 30 dias com contagem" : "";
   const doDia = (d) => rows.filter(r=>r.data.slice(0,10)===d);
+  const posDia = new Map(dv.map(d=>[d, agruparPos(doDia(d))]));
   const ruasDia = (d) => { const u=[...new Set(doDia(d).map(r=>r.rua))].sort(); return u.length ? (u.length>1?"Ruas ":"Rua ") + u.join(", ") : ""; };
   grafico("cIDia",{type:"bar",data:{labels:dv.map(dataInvBR),datasets:[
-      {label:"Certas",data:dv.map(d=>doDia(d).filter(r=>r.aP===1).length),backgroundColor:css("--saud"),borderRadius:2},
-      {label:"Divergentes",data:dv.map(d=>doDia(d).filter(r=>r.aP!==1).length),backgroundColor:"#EF4444",borderRadius:2}]},
+      {label:"Certas",data:dv.map(d=>posDia.get(d).filter(g=>g.aP===1).length),backgroundColor:css("--saud"),borderRadius:2},
+      {label:"Divergentes",data:dv.map(d=>posDia.get(d).filter(g=>g.aP!==1).length),backgroundColor:"#EF4444",borderRadius:2}]},
     options:{plugins:{legend:{position:"bottom"},tooltip:{mode:"index",callbacks:{footer:c=>{ const t=c.reduce((s,x)=>s+x.raw,0); return [ruasDia(dv[c[0].dataIndex]), "Total: "+fmt.format(t)+" posições"]; }}}},
       scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,beginAtZero:true,grid:{color:css("--grid")}}}}});
   const accDia = dv.map(d=>r1(pctI(doDia(d))));
   const minAcc = Math.min(...accDia.filter(v=>v!==null), 100);
   grafico("cIAcurDia",{type:"line",data:{labels:dv.map(dataInvBR),datasets:[{label:"Acuracidade",data:accDia,borderColor:css("--marca2"),backgroundColor:css("--marca2")+"22",fill:true,tension:.25,pointRadius:4,pointBackgroundColor:accDia.map(corPct)}]},
-    options:{layout:{padding:{top:18}},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>[" "+ruasDia(dv[c.dataIndex]), " "+fmt1.format(c.raw)+"% certas · "+fmt.format(doDia(dv[c.dataIndex]).length)+" posições"]}}},
+    options:{layout:{padding:{top:18}},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>[" "+ruasDia(dv[c.dataIndex]), " "+fmt1.format(c.raw)+"% certas · "+fmt.format(posDia.get(dv[c.dataIndex]).length)+" posições"]}}},
       scales:{y:{suggestedMin:Math.max(0,Math.floor(minAcc/5)*5-5),max:100,grid:{color:css("--grid")},ticks:{callback:v=>v+"%"}},x:{grid:{display:false}}}}});
   grafico("cISkuDia",{type:"bar",data:{labels:dv.map(dataInvBR),datasets:[{label:"SKUs contados",data:dv.map(d=>doDia(d).filter(r=>r.prod).length),backgroundColor:css("--marca2"),borderRadius:4}]},
     options:{layout:{padding:{top:18}},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>[" "+ruasDia(dv[c.dataIndex]), " "+fmt.format(c.raw)+" SKUs contados"]}}},scales:{y:{beginAtZero:true,grid:{color:css("--grid")}},x:{grid:{display:false}}}}});
   const ruas = [...new Set(rows.map(r=>r.rua))].sort();
   const daRua = (u) => rows.filter(r=>r.rua===u);
-  grafico("cIRuaPos",{type:"bar",data:{labels:ruas.map(u=>"Rua "+u),datasets:[{label:"Posições",data:ruas.map(u=>daRua(u).length),backgroundColor:css("--marca2"),borderRadius:4}]},
+  grafico("cIRuaPos",{type:"bar",data:{labels:ruas.map(u=>"Rua "+u),datasets:[{label:"Posições",data:ruas.map(u=>new Set(daRua(u).map(r=>r.pos)).size),backgroundColor:css("--marca2"),borderRadius:4}]},
     options:{layout:{padding:{top:18}},plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,grid:{color:css("--grid")}},x:{grid:{display:false}}}}});
 
   // acuracidade por critério
   const crit = [["SKU","aS"],["Lote (batch)","aB"],["Quantidade","aQ"],["Posição","aP"]];
-  const pc = (a,k) => { const v=a.filter(r=>r[k]!==null); return v.length ? r1(v.filter(r=>r[k]===1).length/v.length*100) : null; };
+  const pc = (a,k) => { const v=agruparPos(a).filter(g=>g[k]!==null); return v.length ? r1(v.filter(g=>g[k]===1).length/v.length*100) : null; };
   const vc = crit.map(([,k])=>pc(rows,k));
   grafico("cITipo",{type:"bar",data:{labels:crit.map(c=>c[0]),datasets:[{label:"Acuracidade",data:vc,backgroundColor:vc.map(corPct),borderRadius:6,maxBarThickness:70}]},
-    options:{layout:{padding:{top:22}},plugins:{legend:{display:false},rotulos:{sufixo:"%",decimal:true},tooltip:{callbacks:{label:c=>{ const k=crit[c.dataIndex][1]; const v=rows.filter(r=>r[k]!==null); return " "+fmt1.format(c.raw)+"% · "+fmt.format(v.filter(r=>r[k]===0).length)+" erradas de "+fmt.format(v.length); }}}},
+    options:{layout:{padding:{top:22}},plugins:{legend:{display:false},rotulos:{sufixo:"%",decimal:true},tooltip:{callbacks:{label:c=>{ const k=crit[c.dataIndex][1]; const v=P.filter(g=>g[k]!==null); return " "+fmt1.format(c.raw)+"% · "+fmt.format(v.filter(g=>g[k]===0).length)+" posições erradas de "+fmt.format(v.length); }}}},
       scales:{y:{beginAtZero:true,max:100,grid:{color:css("--grid")},ticks:{callback:v=>v+"%"}},x:{grid:{display:false}}}}});
   const CORC = ["#7FB3F5","#A78BFA","#F59E0B","#2E9E6B"];
   grafico("cITipoDia",{type:"line",data:{labels:dv.map(dataInvBR),datasets:crit.map(([n,k],i)=>({label:n,data:dv.map(d=>pc(doDia(d),k)),borderColor:CORC[i],backgroundColor:CORC[i],tension:.25,pointRadius:3,borderWidth:k==="aP"?3:2}))},
@@ -984,22 +1022,41 @@ function renderInv(){
       scales:{y:{suggestedMin:80,max:100,grid:{color:css("--grid")},ticks:{callback:v=>v+"%"}},x:{grid:{display:false}}}}});
   const ar = ruas.map(u=>r1(pctI(daRua(u))));
   grafico("cIRuaAcur",{type:"bar",data:{labels:ruas.map(u=>"Rua "+u),datasets:[{label:"Acuracidade",data:ar,backgroundColor:ar.map(corPct),borderRadius:6,maxBarThickness:60}]},
-    options:{layout:{padding:{top:22}},plugins:{legend:{display:false},rotulos:{sufixo:"%",decimal:true},tooltip:{callbacks:{label:c=>" "+fmt1.format(c.raw)+"% · "+fmt.format(daRua(ruas[c.dataIndex]).length)+" posições"}}},
+    options:{layout:{padding:{top:22}},plugins:{legend:{display:false},rotulos:{sufixo:"%",decimal:true},tooltip:{callbacks:{label:c=>" "+fmt1.format(c.raw)+"% · "+fmt.format(agruparPos(daRua(ruas[c.dataIndex])).length)+" posições"}}},
       scales:{y:{beginAtZero:true,max:100,grid:{color:css("--grid")},ticks:{callback:v=>v+"%"}},x:{grid:{display:false}}}}});
+
+  // famílias
+  const comFam = rows.filter(r=>r.fam);
+  const uniT = comFam.reduce((s,r)=>s+r.qtd,0);
+  const fams = [...new Set(comFam.map(r=>r.fam))].map(f=>{ const rs=comFam.filter(r=>r.fam===f); const g=agruparPos(rs); const ok=g.filter(x=>x.aP===1).length;
+      const un=rs.reduce((s,r)=>s+r.qtd,0); return {f, pos:g.length, ok, div:g.length-ok, acc:g.length?ok/g.length*100:null, un, pct:uniT?un/uniT*100:0, skus:new Set(rs.map(skuDe).filter(Boolean)).size}; })
+    .sort((a,b)=>b.pos-a.pos);
+  const fa = [...fams].filter(x=>x.f!=="Sem família").sort((a,b)=>a.acc-b.acc);
+  grafico("cIFamAcur",{type:"bar",data:{labels:fa.map(x=>x.f),datasets:[{label:"Acuracidade",data:fa.map(x=>r1(x.acc)),backgroundColor:fa.map(x=>corPct(x.acc)),borderRadius:4}]},
+    options:{indexAxis:"y",layout:{padding:{right:52}},plugins:{legend:{display:false},rotulos:{sufixo:"%",decimal:true},tooltip:{callbacks:{label:c=>{ const x=fa[c.dataIndex]; return ` ${fmt1.format(x.acc)}% · ${fmt.format(x.ok)} de ${fmt.format(x.pos)} posições certas`; }}}},
+      scales:{x:{beginAtZero:true,max:100,grid:{color:css("--grid")},ticks:{callback:v=>v+"%"}},y:{grid:{display:false},ticks:{autoSkip:false}}}},
+    plugins:[{id:"metaV",afterDatasetsDraw(ch){ const x=ch.scales.x.getPixelForValue(98), a=ch.chartArea, c=ch.ctx; c.save(); c.strokeStyle="#EF4444"; c.lineWidth=2; c.setLineDash([5,4]); c.beginPath(); c.moveTo(x,a.top); c.lineTo(x,a.bottom); c.stroke(); c.restore(); }}]});
+  const fp = [...fams].sort((a,b)=>b.un-a.un);
+  const PALF = ["#3B82F6","#E3A32A","#2E9E6B","#A78BFA","#EF4444","#14B8A6","#F59E0B","#7FB3F5","#EC4899","#9C8B5A","#22C55E","#94A3B8","#6366F1","#F97316"];
+  grafico("cIFamPct",{type:"doughnut",data:{labels:fp.map(x=>x.f),datasets:[{data:fp.map(x=>x.un),backgroundColor:fp.map((x,i)=>x.f==="Sem família"?"#64748B":PALF[i%PALF.length]),borderWidth:2,borderColor:css("--card")}]},
+    options:{cutout:"58%",plugins:{legend:{position:"right"},tooltip:{callbacks:{label:c=>` ${c.label}: ${fmt.format(c.raw)} un. (${fmt1.format(uniT?c.raw/uniT*100:0)}%)`}}}}});
+  const semF = fams.find(x=>x.f==="Sem família");
+  $("iFamInfo").textContent = semF ? `${fmt.format(semF.skus)} SKUs sem família na lista (aparecem como "Sem família")` : "";
+  $("tbodyFam").innerHTML = fams.map(x=>`<tr><td><b>${x.f}</b></td><td class="n">${fmt.format(x.pos)}</td><td class="n">${fmt.format(x.ok)}</td><td class="n"${x.div?' style="color:var(--verm-txt);font-weight:600"':''}>${fmt.format(x.div)}</td><td class="n"><span class="badge ${x.acc>=98?"b-ok":x.acc>=95?"b-alerta":"b-ruim"}">${fmt1.format(x.acc)}%</span></td><td class="n">${fmt.format(x.un)}</td><td class="n">${fmt1.format(x.pct)}%</td><td class="n">${fmt.format(x.skus)}</td></tr>`).join("");
 
   // divergências
   const divs = rows.filter(r=>r.aP!==1);
   const porSku = new Map(); divs.forEach(r=>{ const k=skuDe(r); if(k) porSku.set(k,(porSku.get(k)||0)+1); });
   const ts = [...porSku.entries()].sort((a,b)=>b[1]-a[1]).slice(0,15);
   grafico("cIDivSku",{type:"bar",data:{labels:ts.map(p=>p[0]),datasets:[{label:"Divergências",data:ts.map(p=>p[1]),backgroundColor:"#EF4444",borderRadius:4}]},
-    options:{indexAxis:"y",layout:{padding:{right:36}},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>{ const k=ts[c.dataIndex][0]; const tot=rows.filter(r=>skuDe(r)===k).length; return ` ${c.raw} divergências em ${tot} contagens`; }}}},
+    options:{indexAxis:"y",layout:{padding:{right:36}},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>{ const k=ts[c.dataIndex][0]; const tot=rows.filter(r=>skuDe(r)===k).length; return ` ${c.raw} linhas divergentes em ${tot} contagens`; }}}},
       scales:{x:{beginAtZero:true,grid:{color:css("--grid")},ticks:{precision:0}},y:{grid:{display:false},ticks:{autoSkip:false}}}}});
-  const rd = ruas.map(u=>[u, daRua(u).filter(r=>r.aP!==1).length, daRua(u).length]).sort((a,b)=>b[1]-a[1]);
+  const rd = ruas.map(u=>{ const g=P.filter(x=>x.rua===u); return [u, g.filter(x=>x.aP!==1).length, g.length]; }).sort((a,b)=>b[1]-a[1]);
   grafico("cIDivRua",{type:"bar",data:{labels:rd.map(p=>"Rua "+p[0]),datasets:[{label:"Divergências",data:rd.map(p=>p[1]),backgroundColor:"#EF4444",borderRadius:4}]},
     options:{indexAxis:"y",layout:{padding:{right:36}},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>{ const p=rd[c.dataIndex]; return ` ${p[1]} de ${p[2]} posições (${fmt1.format(p[2]?p[1]/p[2]*100:0)}%)`; }}}},
       scales:{x:{beginAtZero:true,grid:{color:css("--grid")},ticks:{precision:0}},y:{grid:{display:false},ticks:{autoSkip:false}}}}});
   const tipos = ["SKU","Lote","Quantidade","Posição"];
-  const nt = tipos.map(t=>divs.filter(r=>errosDe(r).includes(t)).length);
+  const nt = tipos.map(t=>P.filter(g=>g.aP!==1 && errosDe(g).includes(t)).length);
   grafico("cIDivTipo",{type:"bar",data:{labels:["SKU errado","Lote errado","Quantidade errada","Outro (só posição)"],datasets:[{label:"Posições",data:nt,backgroundColor:["#7FB3F5","#A78BFA","#F59E0B","#94A3B8"],borderRadius:6,maxBarThickness:70}]},
     options:{layout:{padding:{top:22}},plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,grid:{color:css("--grid")},ticks:{precision:0}},x:{grid:{display:false}}}}});
 
@@ -1049,7 +1106,7 @@ async function carregar(forcar){
 
 const TITULOS = {geral:["Devoluções","Registros do AppSheet · visão geral do período"], motivos:["Motivos","Por que os produtos voltaram e para onde foram"],
   produtos:["Produtos","SKUs e famílias com mais devoluções"], operacao:["Operação","Produtividade da equipe e tempo de internalização"], dsla:["Prazo de internalização (SLA)","Até 23:59 do 2º dia útil depois do envio do XML (D+2 úteis · sábado e domingo não contam)"], registros:["Registros","Lista completa com exportação para CSV"],
-  igeral:["Inventário","Contagens de posições · visão geral do período"], iacur:["Acuracidade","Acerto por critério (SKU, lote, quantidade e posição), por dia e por rua"], idiv:["Divergências","Itens, ruas e tipos de erro com mais divergências"], ireg:["Contagens","Cada posição contada, com o que foi encontrado e o que o sistema esperava"],
+  igeral:["Inventário","Contagens de posições · visão geral do período"], ifam:["Famílias","Acuracidade e participação no inventário por família de produto"], iacur:["Acuracidade","Acerto por critério (SKU, lote, quantidade e posição), por dia e por rua"], idiv:["Divergências","Itens, ruas e tipos de erro com mais divergências"], ireg:["Contagens","Cada posição contada, com o que foi encontrado e o que o sistema esperava"],
   rgeral:["Recebimento","Notas recebidas no armazém · visão geral do período"], rforn:["Fornecedores","Volumes, notas e tempo por fornecedor"],
   rtempo:["Tempos de recebimento","Quanto tempo cada etapa leva, da emissão à internalização"], rsla:["Prazo de internalização (SLA)","24 horas úteis a partir da chegada · 10 h por dia útil (seg a sex, 08:00 às 18:00)"], rpend:["Pendências","Notas que ainda precisam de ação"], rreg:["Recebimentos","Lista completa com exportação para CSV"]};
 function ativarSecao(sec){
@@ -1073,10 +1130,10 @@ document.querySelectorAll("nav button[data-p]").forEach(b => b.onclick = () => {
 });
 ["fIni","fFim","fTransp","fDestino","fMotivo","fFamilia","fResp"].forEach(id => $(id).onchange = render);
 ["gIni","gFim","gForn","gStatus","gResp"].forEach(id => $(id).onchange = renderRec);
-["iIni","iFim","iRua","iSit","iCont"].forEach(id => $(id).onchange = renderInv);
+["iIni","iFim","iRua","iSit","iCont","iFam"].forEach(id => $(id).onchange = renderInv);
 $("csvI").onclick = baixarCSVInv;
 $("limpar").onclick = () => {
-  if (SECAO==="inv"){ ["iIni","iFim","iRua","iSit","iCont"].forEach(id=>$(id).value=""); montarFiltrosInv(); renderInv(); return; }
+  if (SECAO==="inv"){ ["iIni","iFim","iRua","iSit","iCont","iFam"].forEach(id=>$(id).value=""); montarFiltrosInv(); renderInv(); return; }
   if (SECAO==="rec"){ ["gIni","gFim","gForn","gStatus","gResp"].forEach(id=>$(id).value=""); montarFiltrosRec(); renderRec(); return; }
   ["fTransp","fDestino","fMotivo","fFamilia","fResp"].forEach(id=>$(id).value=""); $("fIni").value=""; $("fFim").value=""; montarFiltros(); render(); };
 $("csvR").onclick = baixarCSVRec;
