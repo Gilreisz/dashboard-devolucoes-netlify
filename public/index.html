@@ -361,7 +361,7 @@
       </div></section>
 
       <section class="pag" id="p-ifam"><div class="grid">
-        <div class="card"><h3>Acuracidade por família</h3><div class="sub">Igual à planilha: unidades contadas com lote ✅ ÷ unidades do sistema (inclui itens do sistema que não foram encontrados na contagem), por família, máx. 100%. Total geral = média das famílias. Linha vermelha = meta 98%.</div><div class="ch alto"><canvas id="cIFamAcur"></canvas></div></div>
+        <div class="card"><h3>Acuracidade por família</h3><div class="sub">Acurácia por familia - Itens.</div><div class="ch alto"><canvas id="cIFamAcur"></canvas></div></div>
         <div class="card"><h3>% do inventário por família</h3><div class="sub">Participação de cada família nas unidades contadas.</div><div class="ch alto"><canvas id="cIFamPct"></canvas></div></div>
         <div class="card full"><div class="barra"><h3>Resumo por família</h3><span class="info2" id="iFamInfo"></span></div>
           <div class="tab"><table><thead><tr><th>Família</th><th class="n">Qtd contada (lote ✅)</th><th class="n">Qtd sistema</th><th class="n">Acuracidade</th><th class="n">Und. em posições divergentes</th><th class="n">Posições</th><th class="n">Unidades contadas</th><th class="n">% do inventário</th></tr></thead><tbody id="tbodyFam"></tbody></table></div></div>
@@ -490,13 +490,13 @@ const Rotulos = { id:"rotulos", afterDatasetsDraw(chart){
 Chart.register(Rotulos);
 
 // Linha horizontal de meta (ex.: SLA)
-const LinhaMeta = { id:"linhaMeta", afterDatasetsDraw(chart, _a, o){
+const LinhaMeta = { id:"linhaMeta", beforeDatasetsDraw(chart, _a, o){
   if (!o || o.valor === undefined) return;
   const y = chart.scales.y.getPixelForValue(o.valor), {left, right} = chart.chartArea, ctx = chart.ctx;
   ctx.save(); ctx.strokeStyle = o.cor || "#EF4444"; ctx.lineWidth = 2.5; ctx.setLineDash(o.tracejado ? [6,4] : []);
   ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(right, y); ctx.stroke();
-  ctx.setLineDash([]); ctx.fillStyle = o.cor || "#EF4444"; ctx.font = "700 11px Roboto, Arial, sans-serif"; ctx.textAlign = "right"; ctx.textBaseline = "bottom";
-  ctx.fillText(o.texto || "", right - 4, y - 4); ctx.restore();
+  ctx.setLineDash([]); ctx.fillStyle = o.cor || "#EF4444"; ctx.font = "700 11px Roboto, Arial, sans-serif"; ctx.textAlign = "left"; ctx.textBaseline = "bottom";
+ctx.fillText(o.texto || "", left + 4, y - 4); ctx.restore();
 }};
 Chart.register(LinhaMeta);
 
