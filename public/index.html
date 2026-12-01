@@ -124,6 +124,7 @@
   .baixar-img:hover{opacity:1 !important;color:var(--marca);background:var(--hover)}
   .baixar-img svg{width:15px;height:15px}
   .card:has(.baixar-img) > h3, .card:has(.baixar-img) > .barra{padding-right:30px}
+  .card:has(.modo-graf) > h3, .card:has(.modo-graf) > .barra{padding-right:62px}
   .card h3{font-size:17px;font-weight:700;margin:0}
   .card .sub{font-size:13px;color:var(--sub);margin:4px 0 12px}
   .ch{position:relative;height:340px} .rolagem{overflow-x:auto;overflow-y:hidden} .ch.alto{height:480px}
@@ -480,10 +481,14 @@ const Rotulos = { id:"rotulos", afterDatasetsDraw(chart){
     const total = ds.data.reduce((a, b) => a + (b || 0), 0);
     meta.data.forEach((el, j) => {
       const v = ds.data[j]; if (v === null || v === undefined || v === 0) return;
-      if (tipo === "doughnut") {
+      if (tipo === "doughnut" || tipo === "pie") {
         if (v / total < 0.03) return;
-        const pt = el.tooltipPosition(); ctx.font = "600 13px Roboto, Arial, sans-serif"; ctx.fillStyle = "#fff";
-        ctx.fillText(fmt1.format(v / total * 100) + "%", pt.x, pt.y); return;
+        const pt = el.tooltipPosition(); ctx.fillStyle = "#fff";
+        if (v / total >= 0.05){   // quantidade + % quando a fatia tem espaço
+          ctx.font = "700 13px Roboto, Arial, sans-serif"; ctx.fillText(fmt.format(v), pt.x, pt.y - 8);
+          ctx.font = "600 11.5px Roboto, Arial, sans-serif"; ctx.fillText(fmt1.format(v / total * 100) + "%", pt.x, pt.y + 8);
+        } else { ctx.font = "600 12px Roboto, Arial, sans-serif"; ctx.fillText(fmt1.format(v / total * 100) + "%", pt.x, pt.y); }
+        return;
       }
       if (tipo === "line") { ctx.font = "500 11px Roboto, Arial, sans-serif"; ctx.fillStyle = corFora(); ctx.fillText(fmt1.format(v), el.x, el.y - 13); return; }
       const suf = (chart.options.plugins.rotulos && chart.options.plugins.rotulos.sufixo) || "";
@@ -562,11 +567,59 @@ function filtrados(){
     Object.entries(f).every(([k,v]) => !v || r[k]===v));
 }
 
+// ---------- Alternar gráfico entre colunas e pizza ----------
+// "lab" = uma fatia por item do eixo (soma das séries) · "ds" = uma fatia por série (ex.: destino, situação)
+const PIZZA = {cMes:"ds", cTransp:"lab", cMotivo:"lab", cRazao:"lab", cDescarte:"lab", cRetrab:"lab", cSku:"lab", cFamilia:"lab", cResp:"lab",
+  cDFamUn:"lab", cDFamMot:"ds", cDSlaDia:"ds", cRMes:"lab", cRForn:"lab", cRFornN:"lab", cRDist:"lab", cRPend:"lab", cSlaDist:"lab",
+  cIRuaPos:"lab", cIDivSku:"lab", cIDivRua:"lab", cIDivTipo:"lab"};
+const ALTERNAVEIS = new Set([...Object.keys(PIZZA), "cDestino", "cRStatus", "cIFamPct", "cIDia", "cDFamPct"]);
+const PAL_PIZZA = ["#3B82F6","#E3A32A","#2E9E6B","#A78BFA","#EF4444","#14B8A6","#F59E0B","#7FB3F5","#EC4899","#9C8B5A","#22C55E","#94A3B8","#6366F1","#F97316","#0EA5E9"];
+let MODO = {}; try { MODO = JSON.parse(localStorage.getItem("modoGraficos") || "{}"); } catch (e) {}
+const ORIG = {};
+const ehPizza = (t) => t === "pie" || t === "doughnut";
+function paraPizza(cfg, id){
+  let L = [], V = [], C = [];
+  if (cfg.pizza){ cfg.pizza.labels.forEach((l,i)=>{ if (cfg.pizza.values[i] > 0){ L.push(l); V.push(cfg.pizza.values[i]); C.push(cfg.pizza.colors[i]); } }); }
+  else {
+    const ds = cfg.data.datasets, labs = cfg.data.labels, modo = PIZZA[id];
+    const cor1 = (c) => Array.isArray(c) ? c[0] : c;
+    if (modo === "ds"){ ds.forEach(d => { const v = d.data.reduce((s,x)=>s+(+x||0),0); if (v > 0){ L.push(d.label); V.push(v); C.push(cor1(d.backgroundColor)); } }); }
+    else { const unica = ds.length === 1 && Array.isArray(ds[0].backgroundColor);
+      labs.forEach((l,j) => { const v = ds.reduce((s,d)=>s+(+d.data[j]||0),0); if (v > 0){ L.push(Array.isArray(l) ? l.join(" ") : String(l)); V.push(v); C.push(unica ? ds[0].backgroundColor[j] : PAL_PIZZA[(L.length-1) % PAL_PIZZA.length]); } }); }
+  }
+  const tot = V.reduce((a,b)=>a+b,0);
+  return {type:"pie", data:{labels:L, datasets:[{data:V, backgroundColor:C, borderWidth:2, borderColor:css("--card")}]},
+    options:{layout:{padding:8}, plugins:{legend:{position:"right"}, tooltip:{callbacks:{label:c=>` ${c.label}: ${fmt.format(c.raw)} (${fmt1.format(tot ? c.raw/tot*100 : 0)}%)`}}}}};
+}
+function paraColunas(cfg){
+  const d = cfg.data.datasets[0], tot = d.data.reduce((s,x)=>s+(+x||0),0);
+  return {type:"bar", data:{labels:cfg.data.labels, datasets:[{label:"Quantidade", data:d.data, backgroundColor:d.backgroundColor, borderRadius:6, maxBarThickness:70}]},
+    options:{layout:{padding:{top:22}}, plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>` ${fmt.format(c.raw)} (${fmt1.format(tot ? c.raw/tot*100 : 0)}%)`}}},
+      scales:{y:{beginAtZero:true, grid:{color:css("--grid")}}, x:{grid:{display:false}, ticks:{autoSkip:false, maxRotation:45, minRotation:0}}}}};
+}
+function modoAtual(id){ const o = ORIG[id]; if (!o) return null; const nat = ehPizza(o.type) ? "pizza" : "colunas"; return MODO[id] || nat; }
 function grafico(id, cfg){
   if (graficos[id]) graficos[id].destroy();
-  cfg.options = Object.assign({responsive:true, maintainAspectRatio:false, animation:{duration: primeira ? 1100 : 350, easing:"easeOutQuart"}}, cfg.options||{});
-  graficos[id] = new Chart($(id), cfg);
-  graficos[id]._cfg = cfg;
+  ORIG[id] = cfg;
+  let usar = cfg;
+  if (ALTERNAVEIS.has(id)){
+    const nat = ehPizza(cfg.type) ? "pizza" : "colunas", quer = MODO[id] || nat;
+    if (quer !== nat) usar = quer === "pizza" ? paraPizza(cfg, id) : paraColunas(cfg);
+  }
+  usar.options = Object.assign({responsive:true, maintainAspectRatio:false, animation:{duration: primeira ? 1100 : 350, easing:"easeOutQuart"}}, usar.options||{});
+  graficos[id] = new Chart($(id), usar);
+  graficos[id]._cfg = usar;
+  atualizarBotaoModo(id);
+}
+const ICO_PIZZA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12A9 9 0 1 1 12 3"/><path d="M12 3a9 9 0 0 1 9 9h-9z"/></svg>';
+const ICO_COLUNAS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M7 20V11"/><path d="M12 20V5"/><path d="M17 20v-6"/></svg>';
+function atualizarBotaoModo(id){ const b = document.querySelector(`.modo-graf[data-g="${id}"]`); if (!b) return;
+  const pizza = modoAtual(id) === "pizza"; b.innerHTML = pizza ? ICO_COLUNAS : ICO_PIZZA; b.title = pizza ? "Mostrar em colunas" : "Mostrar em pizza"; }
+function alternarGrafico(id){
+  if (!ORIG[id]) return;
+  MODO[id] = modoAtual(id) === "pizza" ? "colunas" : "pizza";
+  try { localStorage.setItem("modoGraficos", JSON.stringify(MODO)); } catch (e) {}
+  grafico(id, ORIG[id]);
 }
 function barrasH(id, pares, cor){
   grafico(id,{type:"bar",data:{labels:pares.map(p=>p[0]),datasets:[{label:"Unidades",data:pares.map(p=>p[1]),backgroundColor:cor||css("--marca2"),borderRadius:4}]},
@@ -651,7 +704,7 @@ function renderFamDev(rows, uni){
       const mt=ch.getDatasetMeta(2); lab.forEach((l,k)=>{ const el=mt.data[k]; if(!el) return; c.fillStyle=corFora(); c.font=(k===ult?"800 12px":"600 11px")+" Roboto, Arial, sans-serif"; c.fillText(fmt.format(U[k])+" un.", el.x, ch.chartArea.top-10); });
       c.restore(); }};
   const sep={id:"sepFamDev", beforeDatasetsDraw(ch){ const x=ch.scales.x,a=ch.chartArea,c=ch.ctx; if(ult<1) return; const px=(x.getPixelForValue(ult-1)+x.getPixelForValue(ult))/2; c.save(); c.strokeStyle=EXPORTANDO?"#CBD5E1":css("--line"); c.setLineDash([5,4]); c.beginPath(); c.moveTo(px,a.top-18); c.lineTo(px,a.bottom); c.stroke(); c.restore(); }};
-  grafico("cDFamPct",{type:"bar",data:{labels:lab,datasets:[
+  grafico("cDFamPct",{type:"bar",pizza:{labels:["Saudável","Outros destinos","Descarte"],values:[S[ult],OU[ult],D[ult]],colors:[CORES["Saudável"],css("--sem"),CORES["Descarte"]]},data:{labels:lab,datasets:[
       {label:"Descarte",data:pc(D),backgroundColor:lab.map((l,k)=>k===ult?"#B91C1C":CORES["Descarte"]),borderRadius:0},
       {label:"Outros destinos",data:pc(OU),backgroundColor:css("--sem"),borderRadius:0},
       {label:"Saudável",data:pc(S),backgroundColor:lab.map((l,k)=>k===ult?"#1F7A52":CORES["Saudável"]),borderRadius:0}]},
@@ -1086,7 +1139,7 @@ function renderInv(){
       }); c.restore(); }};
   const sepTot = {id:"sepTot", beforeDatasetsDraw(ch){ const x=ch.scales.x, a=ch.chartArea, c=ch.ctx; if (ultD<1) return;
       const px=(x.getPixelForValue(ultD-1)+x.getPixelForValue(ultD))/2; c.save(); c.strokeStyle=EXPORTANDO?"#CBD5E1":css("--line"); c.setLineDash([5,4]); c.beginPath(); c.moveTo(px,a.top-18); c.lineTo(px,a.bottom); c.stroke(); c.restore(); }};
-  grafico("cIDia",{type:"bar",data:{labels:labsDia,datasets:[
+  grafico("cIDia",{type:"bar",pizza:{labels:["Certas","Divergentes"],values:[certas,div],colors:[css("--saud"),"#EF4444"]},data:{labels:labsDia,datasets:[
       {label:"Divergentes",data:pctDe(D),backgroundColor:labsDia.map((l,k)=>k===ultD?"#DC2626":"#EF4444"),borderRadius:0},
       {label:"Certas",data:pctDe(O),backgroundColor:labsDia.map((l,k)=>k===ultD?"#1F7A52":css("--saud")),borderRadius:0}]},
     options:{layout:{padding:{top:24}},datasets:{bar:{categoryPercentage:.84,barPercentage:.92}},
@@ -1298,7 +1351,7 @@ function baixarGrafico(id){
   const opcoes = mesclar(cfg.options, {layout:{padding:margem}, responsive:false, maintainAspectRatio:false, animation:false, devicePixelRatio:3, color:SUAVE, scales:escalas,
     plugins:{tooltip:{enabled:false}, legend:{labels:{color:ESCURO}}, title:{display:true, text:titulo, color:ESCURO, align:"start", font:{size:16, weight:"700"}, padding:{bottom: linhas.length ? 4 : 14 + pn("top")}},
               subtitle:{display:linhas.length>0, text:linhas, color:SUAVE, align:"start", font:{size:12, weight:"400"}, padding:{bottom:14 + pn("top")}}}});
-  const dados = {labels: cfg.data.labels, datasets: cfg.data.datasets.map(d => tipo === "doughnut" ? {...d, borderColor:"#FFFFFF"} : {...d})};
+  const dados = {labels: cfg.data.labels, datasets: cfg.data.datasets.map(d => ehPizza(tipo) ? {...d, borderColor:"#FFFFFF"} : {...d})};
   const fundo = {id:"fundoBranco", beforeDraw(c){ const x=c.ctx; x.save(); x.globalCompositeOperation="destination-over"; x.fillStyle="#FFFFFF"; x.fillRect(0,0,c.width,c.height); x.restore(); }};
   const caixa = document.createElement("div"); caixa.style.cssText = `position:fixed;left:-10000px;top:0;width:${W}px;height:${H}px`;
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H; cv.style.width = W+"px"; cv.style.height = H+"px"; caixa.appendChild(cv); document.body.appendChild(caixa);
@@ -1317,6 +1370,8 @@ document.querySelectorAll(".card canvas").forEach(cv => {
   const b = document.createElement("button"); b.className = "baixar-img"; b.title = "Baixar imagem (PNG para slide)"; b.setAttribute("aria-label","Baixar imagem do gráfico");
   b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>';
   b.onclick = () => baixarGrafico(cv.id); card.appendChild(b);
+  if (ALTERNAVEIS.has(cv.id)){ const m = document.createElement("button"); m.className = "baixar-img modo-graf"; m.dataset.g = cv.id; m.style.right = "42px";
+    m.setAttribute("aria-label","Alternar entre colunas e pizza"); m.onclick = () => alternarGrafico(cv.id); card.appendChild(m); atualizarBotaoModo(cv.id); }
 });
 
 aplicarTema();
