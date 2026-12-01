@@ -353,7 +353,7 @@
       <div class="erro" id="invMsg" hidden></div>
 
       <section class="pag" id="p-igeral"><div class="grid">
-        <div class="card full"><div class="barra"><h3>Posições contadas por dia</h3><span class="info2" id="iDiaInfo"></span></div><div class="sub">Posições contadas em cada dia. Uma posição só é certa se todas as linhas dela estiverem certas.</div><div class="ch"><canvas id="cIDia"></canvas></div></div>
+        <div class="card full"><div class="barra"><h3>Posições contadas por dia</h3><span class="info2" id="iDiaInfo"></span></div><div class="sub">Posições contadas em cada dia, em % (todas as colunas do mesmo tamanho), com a quantidade dentro. Uma posição só é certa se todas as linhas dela estiverem certas.</div><div class="ch"><canvas id="cIDia"></canvas></div></div>
         <div class="card full"><h3>Acuracidade por dia</h3><div class="sub">% de posições certas em cada dia de contagem.</div><div class="ch"><canvas id="cIAcurDia"></canvas></div></div>
         <div class="card"><h3>SKUs contados por dia</h3><div class="sub">Contagens com produto (posições vazias não entram).</div><div class="ch"><canvas id="cISkuDia"></canvas></div></div>
         <div class="card"><h3>Posições por rua</h3><div class="sub">Quantas posições foram contadas em cada rua.</div><div class="ch"><canvas id="cIRuaPos"></canvas></div></div>
@@ -1010,11 +1010,33 @@ function renderInv(){
   const doDia = (d) => rows.filter(r=>r.data.slice(0,10)===d);
   const posDia = new Map(dv.map(d=>[d, agruparPos(doDia(d))]));
   const ruasDia = (d) => { const u=[...new Set(doDia(d).map(r=>r.rua))].sort(); return u.length ? (u.length>1?"Ruas ":"Rua ") + u.join(", ") : ""; };
-  grafico("cIDia",{type:"bar",data:{labels:dv.map(dataInvBR),datasets:[
-      {label:"Certas",data:dv.map(d=>posDia.get(d).filter(g=>g.aP===1).length),backgroundColor:css("--saud"),borderRadius:2},
-      {label:"Divergentes",data:dv.map(d=>posDia.get(d).filter(g=>g.aP!==1).length),backgroundColor:"#EF4444",borderRadius:2}]},
-    options:{plugins:{legend:{position:"bottom"},tooltip:{mode:"index",callbacks:{footer:c=>{ const t=c.reduce((s,x)=>s+x.raw,0); return [ruasDia(dv[c[0].dataIndex]), "Total: "+fmt.format(t)+" posições"]; }}}},
-      scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,beginAtZero:true,grid:{color:css("--grid")}}}}});
+  // Posições por dia em colunas 100% (todas do mesmo tamanho), quantidades dentro e coluna Total no final
+  const cOk = dv.map(d=>posDia.get(d).filter(g=>g.aP===1).length), cDv = dv.map(d=>posDia.get(d).filter(g=>g.aP!==1).length);
+  const labsDia = [...dv.map(dataInvBR), "Total"], O = [...cOk, certas], D = [...cDv, div], TT = O.map((v,k)=>v+D[k]);
+  const ultD = labsDia.length - 1;
+  const pctDe = (a) => a.map((v,k)=>TT[k] ? v/TT[k]*100 : 0);
+  const rotDia = {id:"rotDia", afterDatasetsDraw(ch){ const c=ch.ctx, md=ch.getDatasetMeta(0), mo=ch.getDatasetMeta(1); c.save(); c.textAlign="center"; c.textBaseline="middle";
+      labsDia.forEach((l,k)=>{ const eo=mo.data[k], ed=md.data[k]; if(!eo||!ed) return;
+        if (O[k]){ c.fillStyle="#fff"; c.font=(k===ultD?"800 ":"700 ")+"11px Roboto, Arial, sans-serif"; c.fillText(fmt.format(O[k]), eo.x, (eo.y+eo.base)/2); }
+        if (D[k]){ const h=Math.abs(ed.base-ed.y), t=fmt.format(D[k]); c.font="700 10.5px Roboto, Arial, sans-serif";
+          if (h>=15){ c.fillStyle="#fff"; c.fillText(t, ed.x, (ed.y+ed.base)/2); }
+          else { const w=c.measureText(t).width+8; c.fillStyle="#DC2626"; c.fillRect(ed.x-w/2, ed.y-17, w, 15); c.fillStyle="#fff"; c.fillText(t, ed.x, ed.y-9.5); } }
+        c.fillStyle = corFora(); c.font=(k===ultD?"800 12px":"600 11px")+" Roboto, Arial, sans-serif"; c.fillText(fmt.format(TT[k]), eo.x, ch.chartArea.top-10);
+      }); c.restore(); }};
+  const sepTot = {id:"sepTot", beforeDatasetsDraw(ch){ const x=ch.scales.x, a=ch.chartArea, c=ch.ctx; if (ultD<1) return;
+      const px=(x.getPixelForValue(ultD-1)+x.getPixelForValue(ultD))/2; c.save(); c.strokeStyle=EXPORTANDO?"#CBD5E1":css("--line"); c.setLineDash([5,4]); c.beginPath(); c.moveTo(px,a.top-18); c.lineTo(px,a.bottom); c.stroke(); c.restore(); }};
+  grafico("cIDia",{type:"bar",data:{labels:labsDia,datasets:[
+      {label:"Divergentes",data:pctDe(D),backgroundColor:labsDia.map((l,k)=>k===ultD?"#DC2626":"#EF4444"),borderRadius:0},
+      {label:"Certas",data:pctDe(O),backgroundColor:labsDia.map((l,k)=>k===ultD?"#1F7A52":css("--saud")),borderRadius:0}]},
+    options:{layout:{padding:{top:24}},datasets:{bar:{categoryPercentage:.84,barPercentage:.92}},
+      plugins:{legend:{position:"bottom",reverse:true},rotulos:{desligar:true},
+        tooltip:{mode:"index",callbacks:{
+          title:c=>c[0].dataIndex===ultD ? "Total do período" : c[0].label,
+          label:c=>{ const k=c.dataIndex, n=c.datasetIndex===0?D[k]:O[k]; return ` ${c.dataset.label}: ${fmt.format(n)} (${fmt1.format(c.raw)}%)`; },
+          footer:c=>{ const k=c[0].dataIndex; return k===ultD ? ["Posições únicas no período: "+fmt.format(TT[k])] : [ruasDia(dv[k]), "Total: "+fmt.format(TT[k])+" posições"]; }}}},
+      scales:{x:{stacked:true,grid:{display:false},ticks:{autoSkip:false,maxRotation:45,minRotation:0,font:t=>({weight:t.index===ultD?"bold":"normal"})}},
+              y:{stacked:true,min:0,max:100,grid:{color:css("--grid")},ticks:{stepSize:25,callback:v=>v+"%"}}}},
+    plugins:[rotDia, sepTot]});
   const accDia = dv.map(d=>r1(pctI(doDia(d))));
   const minAcc = Math.min(...accDia.filter(v=>v!==null), 100);
   grafico("cIAcurDia",{type:"line",data:{labels:dv.map(dataInvBR),datasets:[{label:"Acuracidade",data:accDia,borderColor:css("--marca2"),backgroundColor:css("--marca2")+"22",fill:true,tension:.25,pointRadius:4,pointBackgroundColor:accDia.map(corPct)}]},
@@ -1211,10 +1233,10 @@ function baixarGrafico(id){
   descricao.split(/\s+/).filter(Boolean).forEach(w => { const u = linhas.length - 1; if (u >= 0 && (linhas[u] + " " + w).length <= porLinha) linhas[u] += " " + w; else linhas.push(w); });
   const H = Math.round(ch.height) + 80 + linhas.length * 17;
   const pad0 = (cfg.options.layout && cfg.options.layout.padding) || {}; const pn = (k) => typeof pad0 === "number" ? pad0 : (pad0[k] || 0);
-  const margem = {top: pn("top") + 18, bottom: pn("bottom") + 18, left: pn("left") + 22, right: Math.max(pn("right"), 0) + 22};
+  const margem = {top: 18, bottom: pn("bottom") + 18, left: pn("left") + 22, right: Math.max(pn("right"), 0) + 22};
   const opcoes = mesclar(cfg.options, {layout:{padding:margem}, responsive:false, maintainAspectRatio:false, animation:false, devicePixelRatio:3, color:SUAVE, scales:escalas,
-    plugins:{tooltip:{enabled:false}, legend:{labels:{color:ESCURO}}, title:{display:true, text:titulo, color:ESCURO, align:"start", font:{size:16, weight:"700"}, padding:{bottom: linhas.length ? 4 : 14}},
-              subtitle:{display:linhas.length>0, text:linhas, color:SUAVE, align:"start", font:{size:12, weight:"400"}, padding:{bottom:14}}}});
+    plugins:{tooltip:{enabled:false}, legend:{labels:{color:ESCURO}}, title:{display:true, text:titulo, color:ESCURO, align:"start", font:{size:16, weight:"700"}, padding:{bottom: linhas.length ? 4 : 14 + pn("top")}},
+              subtitle:{display:linhas.length>0, text:linhas, color:SUAVE, align:"start", font:{size:12, weight:"400"}, padding:{bottom:14 + pn("top")}}}});
   const dados = {labels: cfg.data.labels, datasets: cfg.data.datasets.map(d => tipo === "doughnut" ? {...d, borderColor:"#FFFFFF"} : {...d})};
   const fundo = {id:"fundoBranco", beforeDraw(c){ const x=c.ctx; x.save(); x.globalCompositeOperation="destination-over"; x.fillStyle="#FFFFFF"; x.fillRect(0,0,c.width,c.height); x.restore(); }};
   const caixa = document.createElement("div"); caixa.style.cssText = `position:fixed;left:-10000px;top:0;width:${W}px;height:${H}px`;
