@@ -188,6 +188,7 @@
       <button data-p="geral" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Visão geral</button>
       <button data-p="motivos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6"/><path d="M12 17h.01"/></svg>Motivos</button>
       <button data-p="produtos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></svg>Produtos</button>
+      <button data-p="familias"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Famílias</button>
       <button data-p="operacao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14a6 6 0 0 1 3.5 6"/></svg>Operação</button>
       <button data-p="dsla"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2h6"/><path d="M12 14l3-3"/><circle cx="12" cy="14" r="8"/></svg>Prazo (SLA)</button>
       <button data-p="registros"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Registros</button>
@@ -307,6 +308,14 @@
         <div class="card"><h3>Top 12 razões detalhadas</h3><div class="sub">Razões mais frequentes.</div><div class="ch"><canvas id="cRazao"></canvas></div></div>
         <div class="card"><h3>Motivo do descarte</h3><div class="sub">Por que os itens foram descartados.</div><div class="ch"><canvas id="cDescarte"></canvas></div></div>
         <div class="card"><h3>Retrabalho no estoque saudável</h3><div class="sub">Ação necessária para voltar ao estoque.</div><div class="ch"><canvas id="cRetrab"></canvas></div></div>
+      </div></section>
+
+      <section class="pag" id="p-familias"><div class="grid">
+        <div class="card full"><h3>Saudável × descarte por família</h3><div class="sub">% das unidades devolvidas de cada família que voltaram ao estoque saudável ou foram para descarte, com a quantidade dentro.</div><div class="ch"><canvas id="cDFamPct"></canvas></div></div>
+        <div class="card"><h3>Unidades devolvidas por família</h3><div class="sub">Quantidade por família, separada pelo destino.</div><div class="ch alto"><canvas id="cDFamUn"></canvas></div></div>
+        <div class="card"><h3>Motivo principal por família</h3><div class="sub">Unidades das 5 famílias com mais devoluções, pelos 5 motivos mais comuns.</div><div class="ch alto"><canvas id="cDFamMot"></canvas></div></div>
+        <div class="card full"><div class="barra"><h3>Resumo por família</h3><span class="info2" id="dFamInfo"></span></div>
+          <div class="tab"><table><thead><tr><th>Família</th><th class="n">Registros</th><th class="n">Unidades</th><th class="n">% do total</th><th class="n">Saudável</th><th class="n">% saudável</th><th class="n">Descarte</th><th class="n">% descarte</th><th class="n">Lead time (dias)</th><th>Motivo mais comum</th></tr></thead><tbody id="tbodyDFam"></tbody></table></div></div>
       </div></section>
 
       <section class="pag" id="p-produtos"><div class="grid">
@@ -538,6 +547,7 @@ function montarFiltros(){
   preencherSelect($("fTransp"), uniq("transportadora"));
   preencherSelect($("fDestino"), uniq("destino"));
   preencherSelect($("fMotivo"), uniq("motivo"));
+  DADOS.forEach(r=>{ r.familia = familiaSku(r.item) || "Sem família"; });   // família pela lista de SKUs (a mesma do inventário)
   preencherSelect($("fFamilia"), uniq("familia"));
   preencherSelect($("fResp"), uniq("responsavel"));
   const datas = DADOS.map(r=>r.chegada).sort();
@@ -618,6 +628,56 @@ function render(){
   $("tbody").innerHTML = ord.slice(0,LIM).map(r => { const l=lead(r); return `<tr><td>${dataBR(r.chegada)}</td><td>${esc(r.id)}</td><td>${esc(r.nfe)}</td><td>${esc(r.item)}</td><td>${esc(r.transportadora)}</td><td>${esc(r.destino)}</td><td>${esc(r.motivo)}</td><td>${esc(r.razao)}</td><td>${esc(r.responsavel)}</td><td>${dataBR(r.internalizada)}</td><td class="n">${fmt.format(r.qtd)}</td><td class="n">${l===null?"":fmt1.format(l)}</td></tr>`; }).join("");
   window._linhas = ord;
   renderDSla(rows);
+  // ----- página Famílias (devolução)
+  renderFamDev(rows, uni);
+}
+
+function renderFamDev(rows, uni){
+  const fams = [...new Set(rows.map(r=>r.familia))].map(f=>{ const rs=rows.filter(r=>r.familia===f); const un=rs.reduce((s,r)=>s+r.qtd,0);
+      const sa=rs.filter(r=>r.destino==="Saudável").reduce((s,r)=>s+r.qtd,0), de=rs.filter(r=>r.destino==="Descarte").reduce((s,r)=>s+r.qtd,0);
+      const mot=new Map(); rs.forEach(r=>mot.set(r.motivo,(mot.get(r.motivo)||0)+r.qtd)); const mt=[...mot.entries()].sort((a,b)=>b[1]-a[1])[0];
+      return {f, reg:rs.length, un, sa, de, lead:mediana(rs.map(lead).filter(v=>v!==null)), mot: mt ? mt[0] : "—"}; })
+    .sort((a,b)=>(a.f==="Sem família")-(b.f==="Sem família") || b.un-a.un);
+  // 100%: descarte embaixo, saudável em cima, outros destinos no meio; coluna Total no fim
+  const lab = [...fams.map(x=>x.f), "Total"], ult = lab.length-1;
+  const S=[...fams.map(x=>x.sa), fams.reduce((s,x)=>s+x.sa,0)], D=[...fams.map(x=>x.de), fams.reduce((s,x)=>s+x.de,0)];
+  const U=[...fams.map(x=>x.un), fams.reduce((s,x)=>s+x.un,0)], OU=U.map((v,k)=>v-S[k]-D[k]);
+  const pc=(a)=>a.map((v,k)=>U[k]?v/U[k]*100:0);
+  const rot={id:"rotFamDev", afterDatasetsDraw(ch){ const c=ch.ctx; c.save(); c.textAlign="center"; c.textBaseline="middle";
+      [[0,D],[2,S]].forEach(([di,arr])=>{ const m=ch.getDatasetMeta(di); m.data.forEach((el,k)=>{ const v=arr[k]; if(!v) return; const h=Math.abs(el.base-el.y), t=fmt.format(v);
+        c.font=(k===ult?"800 ":"700 ")+"11px Roboto, Arial, sans-serif";
+        if (h>=15){ c.fillStyle="#fff"; c.fillText(t, el.x, (el.y+el.base)/2); }
+        else { const w=c.measureText(t).width+8, cor=di===0?"#DC2626":"#1F7A52", y=di===0?el.y-9.5:el.base+9.5; c.fillStyle=cor; c.fillRect(el.x-w/2,y-7.5,w,15); c.fillStyle="#fff"; c.fillText(t, el.x, y); } }); });
+      const mt=ch.getDatasetMeta(2); lab.forEach((l,k)=>{ const el=mt.data[k]; if(!el) return; c.fillStyle=corFora(); c.font=(k===ult?"800 12px":"600 11px")+" Roboto, Arial, sans-serif"; c.fillText(fmt.format(U[k])+" un.", el.x, ch.chartArea.top-10); });
+      c.restore(); }};
+  const sep={id:"sepFamDev", beforeDatasetsDraw(ch){ const x=ch.scales.x,a=ch.chartArea,c=ch.ctx; if(ult<1) return; const px=(x.getPixelForValue(ult-1)+x.getPixelForValue(ult))/2; c.save(); c.strokeStyle=EXPORTANDO?"#CBD5E1":css("--line"); c.setLineDash([5,4]); c.beginPath(); c.moveTo(px,a.top-18); c.lineTo(px,a.bottom); c.stroke(); c.restore(); }};
+  grafico("cDFamPct",{type:"bar",data:{labels:lab,datasets:[
+      {label:"Descarte",data:pc(D),backgroundColor:lab.map((l,k)=>k===ult?"#B91C1C":CORES["Descarte"]),borderRadius:0},
+      {label:"Outros destinos",data:pc(OU),backgroundColor:css("--sem"),borderRadius:0},
+      {label:"Saudável",data:pc(S),backgroundColor:lab.map((l,k)=>k===ult?"#1F7A52":CORES["Saudável"]),borderRadius:0}]},
+    options:{layout:{padding:{top:24}},datasets:{bar:{categoryPercentage:.8,barPercentage:.9,maxBarThickness:70}},
+      plugins:{legend:{position:"bottom",reverse:true},rotulos:{desligar:true},tooltip:{mode:"index",callbacks:{
+        title:c=>c[0].dataIndex===ult?"Total do período":c[0].label,
+        label:c=>{ const k=c.dataIndex, arr=[D,OU,S][c.datasetIndex]; return arr[k]?` ${c.dataset.label}: ${fmt.format(arr[k])} un. (${fmt1.format(c.raw)}%)`:null; },
+        footer:c=>"Total: "+fmt.format(U[c[0].dataIndex])+" unidades"}}},
+      scales:{x:{stacked:true,grid:{display:false},ticks:{autoSkip:false,maxRotation:45,minRotation:0,font:t=>({weight:t.index===ult?"bold":"normal"})}},
+              y:{stacked:true,min:0,max:100,grid:{color:css("--grid")},ticks:{stepSize:25,callback:v=>v+"%"}}}},
+    plugins:[rot,sep]});
+  empilhado("cDFamUn", rows, "familia", fams.map(x=>x.f), true);
+  // motivos x família (top 5 x top 5)
+  const top5 = fams.filter(x=>x.f!=="Sem família").slice(0,5).map(x=>x.f);
+  const mm=new Map(); rows.filter(r=>top5.includes(r.familia)).forEach(r=>mm.set(r.motivo,(mm.get(r.motivo)||0)+r.qtd));
+  const motivos=[...mm.entries()].sort((a,b)=>b[1]-a[1]).slice(0,5).map(p=>p[0]);
+  const PALM=["#3B82F6","#E3A32A","#A78BFA","#14B8A6","#EC4899"];
+  grafico("cDFamMot",{type:"bar",data:{labels:top5,datasets:motivos.map((m,i)=>({label:curto(m,28),backgroundColor:PALM[i],borderRadius:2,
+      data:top5.map(f=>rows.filter(r=>r.familia===f&&r.motivo===m).reduce((s,r)=>s+r.qtd,0))}))},
+    options:{indexAxis:"y",plugins:{legend:{position:"bottom"},tooltip:{mode:"index",callbacks:{label:c=>` ${motivos[c.datasetIndex]}: ${fmt.format(c.raw)} un.`}}},
+      scales:{x:{stacked:true,grid:{color:css("--grid")}},y:{stacked:true,grid:{display:false},ticks:{autoSkip:false}}}}});
+  const semF = fams.find(x=>x.f==="Sem família");
+  $("dFamInfo").textContent = semF ? `${fmt.format(semF.un)} unidades de SKUs fora da lista aparecem como "Sem família"` : "";
+  const pz=(a,b)=>b?fmt1.format(a/b*100)+"%":"–";
+  $("tbodyDFam").innerHTML = fams.map(x=>`<tr><td><b>${x.f}</b></td><td class="n">${fmt.format(x.reg)}</td><td class="n">${fmt.format(x.un)}</td><td class="n">${pz(x.un,uni)}</td><td class="n">${fmt.format(x.sa)}</td><td class="n" style="color:var(--verde-txt);font-weight:600">${pz(x.sa,x.un)}</td><td class="n">${fmt.format(x.de)}</td><td class="n" style="color:var(--verm-txt);font-weight:600">${pz(x.de,x.un)}</td><td class="n">${x.lead===null?"–":fmt1.format(x.lead)}</td><td>${curto(x.mot,40)}</td></tr>`).join("")
+    + `<tr><td><b>Total</b></td><td class="n"><b>${fmt.format(rows.length)}</b></td><td class="n"><b>${fmt.format(uni)}</b></td><td class="n">100%</td><td class="n">${fmt.format(S[ult])}</td><td class="n" style="color:var(--verde-txt);font-weight:700">${pz(S[ult],uni)}</td><td class="n">${fmt.format(D[ult])}</td><td class="n" style="color:var(--verm-txt);font-weight:700">${pz(D[ult],uni)}</td><td class="n"></td><td></td></tr>`;
 }
 
 function contar(id, alvo, f){
@@ -946,6 +1006,7 @@ function familiaSku(s){
   let f = FAM_N[n] || null;
   if (!f && n.length >= 6){ const c = Object.keys(FAM_N).filter(k=>k.startsWith(n)); const fs=[...new Set(c.map(k=>FAM_N[k]))]; if (fs.length===1) f = fs[0]; }
   if (!f && n.length >= 6){ const c = Object.keys(FAM_N).filter(k=>n.startsWith(k)); if (c.length){ c.sort((a,b)=>b.length-a.length); f = FAM_N[c[0]]; } }
+  if (!f){ const pre = (n.match(/^[A-Z]+\d/)||[""])[0]; if (pre.length >= 3){ const fs=[...new Set(Object.keys(FAM_N).filter(k=>(k.match(/^[A-Z]+\d/)||[""])[0]===pre).map(k=>FAM_N[k]))]; if (fs.length===1) f = fs[0]; } }
   FAM_CACHE.set(n, f); return f;
 }
 const familiaDe = (r) => familiaSku(r.skuInv) || familiaSku(r.skuT) || familiaSku(r.prod) || (r.prod || r.skuT ? "Sem família" : null);   // igual à planilha: SKU INV(EAN), depois SKU do sistema
@@ -1167,7 +1228,7 @@ async function carregar(forcar){
 }
 
 const TITULOS = {geral:["Devoluções","Registros do AppSheet · visão geral do período"], motivos:["Motivos","Por que os produtos voltaram e para onde foram"],
-  produtos:["Produtos","SKUs e famílias com mais devoluções"], operacao:["Operação","Produtividade da equipe e tempo de internalização"], dsla:["Prazo de internalização (SLA)","Até 23:59 do 2º dia útil depois do envio do XML (D+2 úteis · sábado e domingo não contam)"], registros:["Registros","Lista completa com exportação para CSV"],
+  familias:["Famílias","Devoluções por família de produto: volume, destino e motivos"], produtos:["Produtos","SKUs e famílias com mais devoluções"], operacao:["Operação","Produtividade da equipe e tempo de internalização"], dsla:["Prazo de internalização (SLA)","Até 23:59 do 2º dia útil depois do envio do XML (D+2 úteis · sábado e domingo não contam)"], registros:["Registros","Lista completa com exportação para CSV"],
   igeral:["Inventário","Contagens de posições · visão geral do período"], ifam:["Famílias","Acuracidade e participação no inventário por família de produto"], iacur:["Acuracidade","Acerto por critério (SKU, lote, quantidade e posição), por dia e por rua"], idiv:["Divergências","Itens, ruas e tipos de erro com mais divergências"], ireg:["Contagens","Cada posição contada, com o que foi encontrado e o que o sistema esperava"],
   rgeral:["Recebimento","Notas recebidas no armazém · visão geral do período"], rforn:["Fornecedores","Volumes, notas e tempo por fornecedor"],
   rtempo:["Tempos de recebimento","Quanto tempo cada etapa leva, da emissão à internalização"], rsla:["Prazo de internalização (SLA)","24 horas úteis a partir da chegada · 10 h por dia útil (seg a sex, 08:00 às 18:00)"], rpend:["Pendências","Notas que ainda precisam de ação"], rreg:["Recebimentos","Lista completa com exportação para CSV"]};
