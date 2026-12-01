@@ -329,9 +329,9 @@
         </div>
         <div class="grid">
           <div class="card full"><div class="barra"><h3>Envio do XML × internalização por dia (SLA D+2 úteis)</h3><span class="info2" id="dslaDiaInfo"></span></div>
-            <div class="sub">Devoluções internalizadas, pela data de envio do XML: quantas ficaram no prazo (até 23:59 do 2º dia útil) e quantas passaram.</div>
+            <div class="sub">Devoluções internalizadas, pela data de envio do XML.</div>
             <div class="ch"><canvas id="cDSlaDia"></canvas></div></div>
-          <div class="card"><h3>% internalizado no prazo por mês</h3><div class="sub">Devoluções internalizadas até 23:59 do 2º dia útil após o envio do XML.</div><div class="ch"><canvas id="cDSlaMes"></canvas></div></div>
+          <div class="card"><h3>% internalizado no prazo por mês</h3><div class="sub">Devoluções internalizadas no prazo.</div><div class="ch"><canvas id="cDSlaMes"></canvas></div></div>
           <div class="card"><h3>Fora do prazo por transportadora</h3><div class="sub">% das devoluções internalizadas depois do prazo.</div><div class="ch"><canvas id="cDSlaTransp"></canvas></div></div>
           <div class="card full">
             <div class="barra"><h3>Tempo de cada devolução</h3><span class="info2" id="dslaInfo"></span><span class="sp"></span>
@@ -353,14 +353,14 @@
       <div class="erro" id="invMsg" hidden></div>
 
       <section class="pag" id="p-igeral"><div class="grid">
-        <div class="card full"><div class="barra"><h3>Posições contadas por dia</h3><span class="info2" id="iDiaInfo"></span></div><div class="sub">Posições contadas em cada dia, em % (todas as colunas do mesmo tamanho), com a quantidade dentro. Uma posição só é certa se todas as linhas dela estiverem certas.</div><div class="ch"><canvas id="cIDia"></canvas></div></div>
+        <div class="card full"><div class="barra"><h3>Posições contadas por dia</h3><span class="info2" id="iDiaInfo"></span></div><div class="sub">Posições contadas em cada dia.</div><div class="ch"><canvas id="cIDia"></canvas></div></div>
         <div class="card full"><h3>Acuracidade por dia</h3><div class="sub">% de posições certas em cada dia de contagem.</div><div class="ch"><canvas id="cIAcurDia"></canvas></div></div>
         <div class="card"><h3>SKUs contados por dia</h3><div class="sub">Contagens com produto (posições vazias não entram).</div><div class="ch"><canvas id="cISkuDia"></canvas></div></div>
         <div class="card"><h3>Posições por rua</h3><div class="sub">Quantas posições foram contadas em cada rua.</div><div class="ch"><canvas id="cIRuaPos"></canvas></div></div>
       </div></section>
 
       <section class="pag" id="p-iacur"><div class="grid">
-        <div class="card full"><h3>Acuracidade por critério</h3><div class="sub">% de posições certas em cada critério: SKU, lote (batch), quantidade e posição (tudo certo). A posição só é certa se todas as linhas dela estiverem certas.</div><div class="ch"><canvas id="cITipo"></canvas></div></div>
+        <div class="card full"><h3>Acuracidade por critério</h3><div class="sub">% de posições certas em cada critério: SKU, Lote (batch), Quantidade e Posição.</div><div class="ch"><canvas id="cITipo"></canvas></div></div>
         <div class="card full"><h3>Acuracidade por critério e dia</h3><div class="sub">Evolução diária de cada critério.</div><div class="ch"><canvas id="cITipoDia"></canvas></div></div>
         <div class="card full"><h3>Acuracidade por rua</h3><div class="sub">% de posições certas em cada rua.</div><div class="ch"><canvas id="cIRuaAcur"></canvas></div></div>
       </div></section>
@@ -374,7 +374,7 @@
 
       <section class="pag" id="p-idiv"><div class="grid">
         <div class="card"><h3>Itens com mais divergências</h3><div class="sub">SKUs com mais linhas de contagem divergentes.</div><div class="ch alto"><canvas id="cIDivSku"></canvas></div></div>
-        <div class="card"><h3>Ruas com mais divergências</h3><div class="sub">Posições divergentes por rua (passe o mouse para ver o %).</div><div class="ch alto"><canvas id="cIDivRua"></canvas></div></div>
+        <div class="card"><h3>Ruas com mais divergências</h3><div class="sub">Posições divergentes por rua.</div><div class="ch alto"><canvas id="cIDivRua"></canvas></div></div>
         <div class="card full"><h3>Tipo de divergência</h3><div class="sub">Uma posição pode ter mais de um tipo de erro.</div><div class="ch"><canvas id="cIDivTipo"></canvas></div></div>
       </div></section>
 
