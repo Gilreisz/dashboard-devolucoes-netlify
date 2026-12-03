@@ -150,6 +150,22 @@
   .login-erro{margin-top:16px;color:var(--verm-txt,#ff8a80);font-size:13.5px;white-space:pre-wrap}
   .usuario{font-size:12px;color:var(--sub);padding:10px 6px 0;word-break:break-all}
   .usuario button{background:none;border:0;color:var(--marca);cursor:pointer;padding:0;font:inherit;text-decoration:underline}
+  .mbr-box{width:min(640px,100%);text-align:left;max-height:90vh;overflow:auto}
+  .mbr-box p{margin:6px 0 16px}
+  .mbr-topo{display:flex;align-items:center;justify-content:space-between}
+  .mbr-x{background:none;border:0;color:var(--sub);font-size:18px;cursor:pointer}
+  .mbr-l{display:block;font-size:12px;color:var(--sub);font-weight:600;margin-bottom:5px}
+  .mbr-in{width:100%;padding:9px 12px;border:1px solid var(--borda);border-radius:10px;background:var(--campo);color:var(--txt);font:inherit;font-size:13.5px}
+  .mbr-acoes{display:flex;gap:8px;margin:12px 0}
+  .mbr-ok{background:var(--marca);border-color:var(--marca);color:#1a1300}
+  .mbr-ok:hover{background:color-mix(in srgb,var(--marca) 85%,#fff)}
+  .mbr-log{font-size:13px;line-height:1.55;white-space:pre-wrap}
+  .mbr-log .ok{color:var(--verde-txt)} .mbr-log .er{color:var(--verm-txt)} .mbr-log .av{color:var(--marca)}
+  .mbr-nomes{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+  .mbr-nomes summary{cursor:pointer;font-weight:600;font-size:13.5px}
+  .mbr-sec{font-size:12px;color:var(--sub);font-weight:700;margin:10px 0 4px;text-transform:uppercase;letter-spacing:.04em}
+  .mbr-nome{display:inline-block;margin:2px 4px 2px 0;padding:4px 9px;border-radius:8px;background:var(--card2);border:1px solid var(--line);font-size:12.5px;cursor:pointer}
+  .mbr-nome:hover{border-color:var(--marca);color:var(--marca)}
   .erro{background:#3b1518;color:#ffb4ab;border:1px solid #7a2a2f;padding:16px;border-radius:12px;white-space:pre-wrap;margin-top:18px}
 
   /* ===== Entrada suave ===== */
@@ -250,6 +266,17 @@
     <div class="login-erro" id="loginErro"></div>
   </div></div>
 
+  <div class="login" id="mbr" hidden><div class="login-box mbr-box">
+    <div class="mbr-topo"><h2>Atualizar apresentação</h2><button class="mbr-x" id="mbrFechar" aria-label="Fechar">✕</button></div>
+    <p>O dash gera os gráficos com os <b>filtros que estão na tela</b> e troca as imagens do slide que têm o nome do gráfico no <b>texto alternativo</b>.</p>
+    <label class="mbr-l" for="mbrLink">Link da apresentação (Google Slides)</label>
+    <input id="mbrLink" class="mbr-in" placeholder="https://docs.google.com/presentation/d/...">
+    <div class="mbr-acoes"><button class="btn mbr-ok" id="mbrIr">Atualizar slides</button><a class="btn" id="mbrAbrir" target="_blank" rel="noopener">Abrir apresentação</a></div>
+    <div class="mbr-log" id="mbrLog"></div>
+    <details class="mbr-nomes"><summary>Nomes dos gráficos para o texto alternativo</summary>
+      <div class="sub" style="margin:6px 0;font-size:12.5px">No slide: botão direito na imagem → <b>Texto alternativo</b> → cole o nome. Clique num nome para copiar.</div>
+      <div id="mbrLista"></div></details>
+  </div></div>
   <main>
     <section class="hero anim">
       <button class="btn menu-btn" id="menuBtn" aria-label="Abrir menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
@@ -262,6 +289,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>
         <div><small>Planilha lida em</small><b id="info">Carregando…</b></div>
       </div>
+      <button class="btn" id="btnMbr" title="Atualizar os gráficos da apresentação do MBR"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M7 13l3-3 2 2 4-4"/></svg>Atualizar MBR</button>
       <button class="btn" id="atualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Atualizar</button>
     </section>
 
@@ -397,6 +425,8 @@
         <div class="card full"><h3>Volumes recebidos por mês</h3><div class="sub">Soma dos volumes pela data de chegada.</div><div class="ch"><canvas id="cRMes"></canvas></div></div>
         <div class="card"><h3>Notas recebidas por semana</h3><div class="sub">Quantidade de notas que chegaram em cada semana (últimas 16).</div><div class="ch"><canvas id="cRSem"></canvas></div></div>
         <div class="card"><h3>Status do recebimento</h3><div class="sub">Notas por situação atual.</div><div class="ch"><canvas id="cRStatus"></canvas></div></div>
+        <div class="card full"><h3>Notas recebidas por dia</h3><div class="sub">Notas fiscais por data de chegada, separadas por fornecedor.</div><div class="ch alto"><canvas id="cRNotaDia"></canvas></div></div>
+        <div class="card full"><h3>Categorias recebidas por dia</h3><div class="sub">Unidades recebidas por família, pela data de chegada.</div><div class="ch alto"><canvas id="cRCatDia"></canvas></div></div>
       </div></section>
 
       <section class="pag" id="p-rforn"><div class="grid">
@@ -572,7 +602,7 @@ function filtrados(){
 const PIZZA = {cMes:"ds", cTransp:"lab", cMotivo:"lab", cRazao:"lab", cDescarte:"lab", cRetrab:"lab", cSku:"lab", cFamilia:"lab", cResp:"lab",
   cDFamUn:"lab", cDFamMot:"ds", cDSlaDia:"ds", cRMes:"lab", cRForn:"lab", cRFornN:"lab", cRDist:"lab", cRPend:"lab", cSlaDist:"lab",
   cIRuaPos:"lab", cIDivSku:"lab", cIDivRua:"lab", cIDivTipo:"lab"};
-const ALTERNAVEIS = new Set([...Object.keys(PIZZA), "cDestino", "cRStatus", "cIFamPct", "cIDia", "cDFamPct"]);
+const ALTERNAVEIS = new Set([...Object.keys(PIZZA), "cDestino", "cRStatus", "cIFamPct", "cIDia", "cDFamPct", "cRNotaDia", "cRCatDia"]);
 const PAL_PIZZA = ["#3B82F6","#E3A32A","#2E9E6B","#A78BFA","#EF4444","#14B8A6","#F59E0B","#7FB3F5","#EC4899","#9C8B5A","#22C55E","#94A3B8","#6366F1","#F97316","#0EA5E9"];
 let MODO = {}; try { MODO = JSON.parse(localStorage.getItem("modoGraficos") || "{}"); } catch (e) {}
 const ORIG = {};
@@ -751,7 +781,7 @@ function baixarCSV(){
 
 
 // ================= RECEBIMENTO =================
-let DADOS_REC = [], ERRO_REC = null, SECAO = "dev";
+let DADOS_REC = [], ERRO_REC = null, ERRO_ITENS_REC = null, SECAO = "dev";
 const diasEntre = (a,b) => { if(!a||!b) return null; const d=(dt(b)-dt(a))/86400000; return d>=0?d:null; };
 const concluido = (r) => /conclu/i.test(r.status);
 const curto = (t,n=30) => t.length>n ? t.slice(0,n-1)+"…" : t;
@@ -809,6 +839,43 @@ function renderRec(){
   const corSt = (n) => /conclu/i.test(n) ? css("--saud") : /receb/i.test(n) ? css("--marca") : css("--sem");
   grafico("cRStatus",{type:"doughnut",data:{labels:stl.map(x=>x[0]),datasets:[{data:stl.map(x=>x[1]),backgroundColor:stl.map(x=>corSt(x[0])),borderWidth:2,borderColor:css("--card")}]},
     options:{cutout:"62%",plugins:{legend:{position:"right"}}}});
+
+  // Por dia: notas por fornecedor e unidades por família (colunas 100% + Total)
+  const PAL_DIA = ["#3B82F6","#E3A32A","#6366F1","#8B7E4E","#14B8A6","#A78BFA","#EF4444","#EC4899","#64748B","#22C55E","#F97316","#0EA5E9","#94A3B8"];
+  const diasR = [...new Set(rows.map(r=>r.chegada.slice(0,10)))].sort().slice(-31);
+  const naJanela = new Set(diasR);
+  const rowsD = rows.filter(r=>naJanela.has(r.chegada.slice(0,10)));
+  function colunasDia(id, itens, unidade, pal=PAL_DIA){            // itens: [{d, g, q}]
+    const labs = [...diasR.map(d=>d.slice(8,10)+"/"+d.slice(5,7)), "Total"], ult = labs.length-1;
+    const tg = new Map(); itens.forEach(i=>tg.set(i.g,(tg.get(i.g)||0)+i.q));
+    const grupos = [...tg.entries()].sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+    const corG = (g,k) => g==="Sem família" ? "#94A3B8" : pal[k % pal.length];
+    const M = grupos.map(g=>{ const v=diasR.map(d=>0); itens.forEach(i=>{ if(i.g===g){ const k=diasR.indexOf(i.d); if(k>=0) v[k]+=i.q; } }); v.push(tg.get(g)); return v; });
+    const TT = labs.map((l,k)=>M.reduce((s,v)=>s+v[k],0));
+    const rot = {id:"rotDia_"+id, afterDatasetsDraw(ch){ const c=ch.ctx; c.save(); c.textAlign="center"; c.textBaseline="middle";
+        grupos.forEach((g,gi)=>{ const me=ch.getDatasetMeta(gi); if(me.hidden) return; me.data.forEach((e,k)=>{ const n=M[gi][k]; if(!n) return;
+          if (Math.abs(e.base-e.y) < 14) return; c.fillStyle="#fff"; c.font=(k===ult?"800 ":"700 ")+"10.5px Roboto, Arial, sans-serif"; c.fillText(fmt.format(n), e.x, (e.y+e.base)/2); }); });
+        const m0=ch.getDatasetMeta(0); labs.forEach((l,k)=>{ const e=m0.data[k]; if(!e) return; c.fillStyle=corFora(); c.font=(k===ult?"800 12px":"600 11px")+" Roboto, Arial, sans-serif"; c.fillText(fmt.format(TT[k]), e.x, ch.chartArea.top-10); });
+        c.restore(); }};
+    const sep = {id:"sepTot_"+id, beforeDatasetsDraw(ch){ const x=ch.scales.x, a=ch.chartArea, c=ch.ctx; if (ult<1) return;
+        const px=(x.getPixelForValue(ult-1)+x.getPixelForValue(ult))/2; c.save(); c.strokeStyle=EXPORTANDO?"#CBD5E1":css("--line"); c.setLineDash([5,4]); c.beginPath(); c.moveTo(px,a.top-18); c.lineTo(px,a.bottom); c.stroke(); c.restore(); }};
+    grafico(id,{type:"bar",pizza:{labels:grupos,values:grupos.map(g=>tg.get(g)),colors:grupos.map(corG)},
+      data:{labels:labs,datasets:grupos.map((g,gi)=>({label:g,data:M[gi].map((v,k)=>TT[k]?v/TT[k]*100:0),backgroundColor:corG(g,gi),borderWidth:0,borderRadius:0}))},
+      options:{layout:{padding:{top:24}},datasets:{bar:{categoryPercentage:.84,barPercentage:.92}},
+        plugins:{legend:{position:"bottom"},rotulos:{desligar:true},
+          tooltip:{mode:"index",filter:c=>M[c.datasetIndex][c.dataIndex]>0,callbacks:{
+            title:c=>c[0].dataIndex===ult ? "Total do período" : c[0].label,
+            label:c=>` ${c.dataset.label}: ${fmt.format(M[c.datasetIndex][c.dataIndex])} (${fmt1.format(c.raw)}%)`,
+            footer:c=>"Total: "+fmt.format(TT[c[0].dataIndex])+unidade}}},
+        scales:{x:{stacked:true,grid:{display:false},ticks:{autoSkip:false,maxRotation:45,minRotation:0,font:t=>({weight:t.index===ult?"bold":"normal"})}},
+                y:{stacked:true,min:0,max:100,grid:{color:css("--grid")},ticks:{stepSize:25,callback:v=>v+"%"}}}},
+      plugins:[rot, sep]});
+  }
+  colunasDia("cRNotaDia", rowsD.map(r=>({d:r.chegada.slice(0,10), g:(r.fornecedor.split(/\s+/)[0]||r.fornecedor), q:1})), " notas");
+  // SKUs que não entram no gráfico de categorias (recebimentos fora da rotina)
+  const IGNORAR_CAT = ["WB-SI2000-BR","LESB1002-1-BR","LESB1002-2-BR","LESB1002-3-BR"].map(normSku);
+  colunasDia("cRCatDia", rowsD.flatMap(r=>(r.itens||[]).filter(i=>!IGNORAR_CAT.includes(normSku(i.item))).map(i=>({d:r.chegada.slice(0,10), g:familiaSku(i.item)||"Sem família", q:i.qtd}))), " unidades",
+    ["#2E9E6B","#3B82F6","#6366F1","#E3A32A","#14B8A6","#A78BFA","#EF4444","#EC4899","#64748B","#F97316","#0EA5E9","#8B7E4E","#22C55E"]);
 
   // Fornecedores
   const vf = new Map(), nf = new Map(), lf = new Map();
@@ -1268,7 +1335,7 @@ async function carregar(forcar){
     const j = await r.json();
     if (r.status===401 || r.status===403) { sairLocal(); iniciarLogin(j.erro); $("info").textContent = ""; return; }
     if (!r.ok || j.erro) throw new Error(j.erro || ("HTTP "+r.status));
-    DADOS = j.registros; DADOS_REC = j.recebimentos || []; ERRO_REC = j.erroReceb || null; DADOS_INV = j.inventario || []; ERRO_INV = j.erroInv || null; INV_SEM_CONT = j.inventarioSemContagem || [];
+    DADOS = j.registros; DADOS_REC = j.recebimentos || []; ERRO_REC = j.erroReceb || null; ERRO_ITENS_REC = j.erroItensReceb || null; DADOS_INV = j.inventario || []; ERRO_INV = j.erroInv || null; INV_SEM_CONT = j.inventarioSemContagem || [];
     if (!DADOS.length) throw new Error("A planilha não retornou registros.");
     $("conteudo").style.display = "none"; $("paginas").style.display = "block";
     montarFiltros(); if (DADOS_REC.length) montarFiltrosRec(); if (DADOS_INV.length) montarFiltrosInv(); render(); renderRec(); renderInv(); primeira = false;
@@ -1333,19 +1400,19 @@ $("tema").onclick = () => {
 // ---------- Baixar gráfico como imagem (PNG em alta resolução, versão clara para slides) ----------
 function mesclar(base, extra){ const o = Array.isArray(base) ? [...base] : {...base};
   for (const k in extra){ const v = extra[k]; o[k] = (v && typeof v === "object" && !Array.isArray(v) && typeof base?.[k] === "object" && base[k] !== null && !Array.isArray(base[k])) ? mesclar(base[k], v) : v; } return o; }
-function baixarGrafico(id){
-  const ch = graficos[id]; if (!ch || !ch._cfg) return;
+function gerarPNG(id, Wpedido, Hpedido){
+  const ch = graficos[id]; if (!ch || !ch._cfg) return null;
   const card = $(id).closest(".card"); const titulo = (card.querySelector("h3")?.textContent || id).trim();
   const descricao = (card.querySelector(".sub")?.textContent || "").trim();
   const ESCURO = "#1F2937", SUAVE = "#4B5563", GRADE = "#E5E7EB";
   const cfg = ch._cfg, tipo = cfg.type;
   const escalas = {}; for (const k in (cfg.options.scales || {})){ const sc = cfg.options.scales[k];
     escalas[k] = {ticks:{color:SUAVE}, border:{color:GRADE}, grid: sc.grid && sc.grid.display === false ? {display:false} : {color:GRADE}}; }
-  const W = Math.round(ch.width) + 44;
+  const W = Wpedido || (Math.round(ch.width || 1100) + 44);
   // descrição quebrada em linhas que cabem na largura da imagem
   const porLinha = Math.max(30, Math.floor((W - 44) / 6.6)), linhas = [];
   descricao.split(/\s+/).filter(Boolean).forEach(w => { const u = linhas.length - 1; if (u >= 0 && (linhas[u] + " " + w).length <= porLinha) linhas[u] += " " + w; else linhas.push(w); });
-  const H = Math.round(ch.height) + 80 + linhas.length * 17;
+  const H = Hpedido || (Math.round(ch.height || 460) + 80 + linhas.length * 17);
   const pad0 = (cfg.options.layout && cfg.options.layout.padding) || {}; const pn = (k) => typeof pad0 === "number" ? pad0 : (pad0[k] || 0);
   const margem = {top: 18, bottom: pn("bottom") + 18, left: pn("left") + 22, right: Math.max(pn("right"), 0) + 22};
   const opcoes = mesclar(cfg.options, {layout:{padding:margem}, responsive:false, maintainAspectRatio:false, animation:false, devicePixelRatio:3, color:SUAVE, scales:escalas,
@@ -1360,10 +1427,14 @@ function baixarGrafico(id){
   try {
     tmp = new Chart(cv, {type:tipo, data:dados, options:opcoes, plugins:[...(cfg.plugins||[]), fundo]});
     tmp.draw();
-    const a = document.createElement("a");
-    const nome = titulo.normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9]+/g,"_").replace(/^_|_$/g,"").toLowerCase();
-    a.href = tmp.toBase64Image("image/png", 1); a.download = `${nome}_${new Date().toISOString().slice(0,10)}.png`; a.click();
+    return tmp.toBase64Image("image/png", 1);
   } finally { EXPORTANDO = false; if (tmp) tmp.destroy(); caixa.remove(); }
+}
+function baixarGrafico(id){
+  const url = gerarPNG(id); if (!url) return;
+  const titulo = ($(id).closest(".card").querySelector("h3")?.textContent || id).trim();
+  const nome = titulo.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9]+/g,"_").replace(/^_|_$/g,"").toLowerCase();
+  const a = document.createElement("a"); a.href = url; a.download = `${nome}_${new Date().toISOString().slice(0,10)}.png`; a.click();
 }
 document.querySelectorAll(".card canvas").forEach(cv => {
   const card = cv.closest(".card"); if (!card || card.querySelector(".baixar-img")) return;
@@ -1412,8 +1483,105 @@ function aoEntrar(resp){
 }
 $("sair").onclick = () => { sairLocal(); try{ google.accounts.id.disableAutoSelect(); }catch(e){} location.reload(); };
 
+
+// ---------- Atualizar a apresentação do MBR (Google Slides) com os gráficos do dash ----------
+// Troca as imagens do slide cujo texto alternativo (título ou descrição) tem o nome de um gráfico do dash.
+const MBR_PADRAO = "https://docs.google.com/presentation/d/1AE0vuqwzuZMlpC6DiToOGRWaLhuMQyzY32I6oEpclsc/edit";
+const SCOPES_MBR = "https://www.googleapis.com/auth/presentations https://www.googleapis.com/auth/drive.file";
+let TOKEN_API = null, TOKEN_API_EXP = 0;
+const normNome = (t) => String(t||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9%]+/g," ").trim();
+const SEC_NOME = {dev:"Devolução", rec:"Recebimento", inv:"Inventário"};
+function catalogoGraficos(){
+  const secDaPag = {}; document.querySelectorAll("nav[data-sec] button[data-p]").forEach(b=>secDaPag["p-"+b.dataset.p]=b.closest("nav").dataset.sec);
+  const itens = [...document.querySelectorAll(".card canvas")].map(cv=>{ const card=cv.closest(".card"), pag=cv.closest(".pag");
+    return {id:cv.id, titulo:(card.querySelector("h3")?.textContent||cv.id).trim(), sec:SEC_NOME[secDaPag[pag?.id]]||""}; });
+  const cont = {}; itens.forEach(i=>{ const k=normNome(i.titulo); cont[k]=(cont[k]||0)+1; });
+  itens.forEach(i=>{ i.repetido = cont[normNome(i.titulo)]>1; i.nome = i.repetido ? `${i.sec} - ${i.titulo}` : i.titulo; });
+  const mapa = new Map(); itens.forEach(i=>{ mapa.set(normNome(i.id), i); mapa.set(normNome(`${i.sec} - ${i.titulo}`), i); if(!i.repetido) mapa.set(normNome(i.titulo), i); });
+  return {itens, mapa};
+}
+function idApresentacao(t){ const m=String(t||"").match(/\/presentation\/d\/([a-zA-Z0-9_-]+)/); return m ? m[1] : (/^[a-zA-Z0-9_-]{20,}$/.test(String(t).trim()) ? String(t).trim() : null); }
+async function prepararApi(){ if(!CFG){ const r=await fetch("/api/config"); CFG=await r.json(); } await esperarGoogle(); }
+function pedirTokenApi(){
+  return new Promise((ok, erro) => {
+    if (TOKEN_API && Date.now() < TOKEN_API_EXP) return ok(TOKEN_API);
+    if (!window.google || !google.accounts || !google.accounts.oauth2 || !CFG) return erro(new Error("O login do Google ainda está carregando. Tente de novo em alguns segundos."));
+    const p = lerJwt(TOKEN||"");
+    const tc = google.accounts.oauth2.initTokenClient({client_id:CFG.clientId, scope:SCOPES_MBR, hint:p&&p.email,
+      callback:(r)=>{ if(r.error) return erro(new Error(r.error_description||r.error)); TOKEN_API=r.access_token; TOKEN_API_EXP=Date.now()+((r.expires_in||3600)-60)*1000; ok(TOKEN_API); },
+      error_callback:(e)=>erro(new Error(e && e.type==="popup_closed" ? "A janela de permissão do Google foi fechada." : (e&&e.message)||"Permissão do Google negada."))});
+    tc.requestAccessToken({prompt:""});
+  });
+}
+async function api(tk, url, opt={}){
+  const r = await fetch(url, Object.assign({}, opt, {headers:Object.assign({authorization:"Bearer "+tk}, opt.headers||{})}));
+  if (!r.ok){ let m = r.status+""; try{ const j=await r.json(); m = (j.error&&j.error.message)||m; }catch(e){} throw new Error(m); }
+  return r.status===204 ? null : r.json();
+}
+function logMbr(txt, cls){ const d=document.createElement("div"); if(cls) d.className=cls; d.textContent=txt; $("mbrLog").appendChild(d); }
+function abrirMbr(){
+  let link = MBR_PADRAO; try{ link = localStorage.getItem("mbrLink") || MBR_PADRAO; }catch(e){}
+  $("mbrLink").value = link; $("mbrAbrir").href = link; $("mbrLog").innerHTML = "";
+  const {itens} = catalogoGraficos(); const porSec = {};
+  itens.forEach(i=>{ (porSec[i.sec]=porSec[i.sec]||[]).push(i); });
+  $("mbrLista").innerHTML = Object.entries(porSec).map(([sec,l])=>`<div class="mbr-sec">${sec}</div>`+l.map(i=>`<span class="mbr-nome" data-n="${i.nome.replace(/"/g,"&quot;")}">${i.nome}</span>`).join("")).join("");
+  $("mbrLista").querySelectorAll(".mbr-nome").forEach(e=>e.onclick=()=>{ try{ navigator.clipboard.writeText(e.dataset.n); e.textContent="✔ copiado"; setTimeout(()=>e.textContent=e.dataset.n,1200);}catch(x){} });
+  $("mbr").hidden = false;
+  prepararApi().catch(()=>{});
+}
+async function atualizarMbr(){
+  const link = $("mbrLink").value.trim(), pid = idApresentacao(link);
+  $("mbrLog").innerHTML = "";
+  if (!pid){ logMbr("Cole o link da apresentação do Google Slides.", "er"); return; }
+  try{ localStorage.setItem("mbrLink", link); }catch(e){} $("mbrAbrir").href = link;
+  const pTok = pedirTokenApi();            // precisa ser chamado direto no clique (abre a janela do Google)
+  const btn = $("mbrIr"); btn.disabled = true; btn.textContent = "Atualizando…";
+  const temp = [];
+  try{
+    const tk = await pTok;
+    logMbr("Lendo a apresentação…");
+    const pres = await api(tk, `https://slides.googleapis.com/v1/presentations/${pid}?fields=title,slides(objectId,pageElements(objectId,title,description,size,transform,image(contentUrl)))`);
+    const {mapa} = catalogoGraficos();
+    const alvos = [];
+    (pres.slides||[]).forEach((sl,n)=>(sl.pageElements||[]).forEach(el=>{ if(!el.image) return;
+      const i = mapa.get(normNome(el.title)) || mapa.get(normNome(el.description));
+      if (i) alvos.push({el, i, slide:n+1}); }));
+    if (!alvos.length){ logMbr(`Nenhuma imagem de "${pres.title}" tem no texto alternativo o nome de um gráfico do dash. Veja a lista de nomes abaixo.`, "av"); return; }
+    logMbr(`${alvos.length} imagem(ns) para atualizar em "${pres.title}".`);
+    let okN = 0;
+    for (const a of alvos){
+      try{
+        // mesma proporção da imagem que está no slide, para não distorcer
+        const w = (a.el.size?.width?.magnitude||1)*(a.el.transform?.scaleX||1), h = (a.el.size?.height?.magnitude||1)*(a.el.transform?.scaleY||1);
+        const W = 1100, H = Math.max(300, Math.round(W * h / w));
+        const png = gerarPNG(a.i.id, W, H); if (!png) throw new Error("gráfico ainda não foi desenhado");
+        const blob = await (await fetch(png)).blob();
+        const fd = new FormData();
+        fd.append("metadata", new Blob([JSON.stringify({name:`dash_${a.i.id}_${Date.now()}.png`, mimeType:"image/png"})], {type:"application/json"}));
+        fd.append("file", blob);
+        const f = await api(tk, "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {method:"POST", body:fd});
+        temp.push(f.id);
+        try{ await api(tk, `https://www.googleapis.com/drive/v3/files/${f.id}/permissions`, {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({role:"reader", type:"anyone"})}); }catch(e){}
+        await api(tk, `https://slides.googleapis.com/v1/presentations/${pid}:batchUpdate`, {method:"POST", headers:{"content-type":"application/json"},
+          body:JSON.stringify({requests:[{replaceImage:{imageObjectId:a.el.objectId, url:`https://drive.google.com/uc?export=download&id=${f.id}`, imageReplaceMethod:"CENTER_INSIDE"}}]})});
+        okN++; logMbr(`✔ Slide ${a.slide}: ${a.i.nome}`, "ok");
+      }catch(e){ logMbr(`✖ Slide ${a.slide}: ${a.i.nome} — ${e.message}`, "er"); }
+    }
+    logMbr(okN===alvos.length ? `Pronto! ${okN} gráfico(s) atualizado(s).` : `${okN} de ${alvos.length} atualizados.`, okN===alvos.length?"ok":"av");
+  }catch(e){
+    logMbr("Não consegui atualizar: " + e.message, "er");
+  }finally{
+    btn.disabled = false; btn.textContent = "Atualizar slides";
+    // a imagem já fica salva dentro do slide; os arquivos temporários do Drive podem ser apagados
+    if (TOKEN_API) for (const id of temp){ try{ await api(TOKEN_API, `https://www.googleapis.com/drive/v3/files/${id}`, {method:"DELETE"}); }catch(e){} }
+  }
+}
+$("btnMbr").onclick = abrirMbr;
+$("mbrFechar").onclick = () => { $("mbr").hidden = true; };
+$("mbrIr").onclick = atualizarMbr;
+
 TOKEN = tokenSalvo();
-if (TOKEN) { mostrarUsuario(); carregar(false); } else iniciarLogin();
+if (TOKEN) { mostrarUsuario(); carregar(false); prepararApi().catch(()=>{}); } else iniciarLogin();
 </script>
 </body>
 </html>
