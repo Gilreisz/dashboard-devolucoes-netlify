@@ -4,6 +4,7 @@
 //   SHEET_ID                     -> ID ou link completo da planilha
 //   SHEET_TAB                    -> aba das devoluções (padrão: Página1)
 //   SHEET_TAB_RECEB              -> aba dos recebimentos (padrão: Recebimento)
+//   SHEET_TAB_ORS                -> aba com os itens de cada PO/ORS (padrão: Order_Reception_Scheduler)
 //   SHEET_ID_INV                 -> ID ou link da planilha de inventário
 //   SHEET_TAB_INV                -> aba do inventário (padrão: inventario_appSheet)
 //   GOOGLE_CLIENT_ID             -> ID do cliente OAuth (login com Google)
@@ -197,6 +198,23 @@ export function converterReceb(valores) {
   return out;
 }
 
+// Itens de cada ORS (aba Order_Reception_Scheduler): { "ORS-...": [{item, qtd}, ...] }
+export function converterItensReceb(valores) {
+  const cab = (valores[0] || []).map((c) => texto(c).toLowerCase());
+  const ix = (n) => cab.indexOf(n.toLowerCase());
+  const cNome = ix("Name"), cItem = ix("Item Code"), cQtd = ix("Received Qty"), cSt = ix("Docstatus");
+  if (cNome < 0 || cItem < 0 || cQtd < 0) throw new Error("Aba de itens sem as colunas 'Name', 'Item Code' e 'Received Qty'.");
+  const mapa = {};
+  for (const lin of valores.slice(1)) {
+    const po = texto(lin[cNome]); const item = texto(lin[cItem]);
+    if (!po || !item) continue;
+    if (cSt >= 0 && String(lin[cSt]).trim() === "2") continue;      // 2 = cancelado
+    const qtd = numero(lin[cQtd]); if (!qtd) continue;
+    (mapa[po] = mapa[po] || []).push({ item, qtd });
+  }
+  return mapa;
+}
+
 // ---------- Inventário ----------
 const chaveCab = (c) => texto(c).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
 function acerto(v) {               // "100%" / "0%" / 1 / 0  ->  1 ou 0 (null se vazio)
@@ -267,25 +285,32 @@ export default async (req) => {
     if (!sa.private_key || !id) throw new Error("Configure GOOGLE_SERVICE_ACCOUNT_JSON e SHEET_ID no Netlify.");
 
     const abaReceb = process.env.SHEET_TAB_RECEB || "Recebimento";
+    const abaOrs = process.env.SHEET_TAB_ORS || "Order_Reception_Scheduler";
     const brutoInv = process.env.SHEET_ID_INV || "";
     const idInv = (brutoInv.match(/\/d\/([a-zA-Z0-9_-]+)/) || [null, brutoInv])[1];
     const abaInv = process.env.SHEET_TAB_INV || "inventario_appSheet";
     const token = await tokenGoogle(sa);
-    const [dev, rec, inv] = await Promise.allSettled([
+    const [dev, rec, inv, ors] = await Promise.allSettled([
       lerAba(token, id, aba), lerAba(token, id, abaReceb),
       idInv ? lerAba(token, idInv, abaInv) : Promise.reject(new Error("Configure SHEET_ID_INV no Netlify (link da planilha de inventário).")),
+      lerAba(token, id, abaOrs),
     ]);
     if (dev.status === "rejected") throw dev.reason;
     let recebimentos = [], erroReceb = null;
     if (rec.status === "fulfilled") {
       try { recebimentos = converterReceb(rec.value); } catch (e) { erroReceb = String(e.message || e); }
     } else erroReceb = String(rec.reason?.message || rec.reason);
+    let erroItensReceb = null;
+    if (ors.status === "fulfilled") {
+      try { const m = converterItensReceb(ors.value); recebimentos.forEach((r) => { r.itens = m[r.po] || []; }); }
+      catch (e) { erroItensReceb = String(e.message || e); }
+    } else erroItensReceb = String(ors.reason?.message || ors.reason);
     let inventario = [], inventarioSemContagem = [], erroInv = null;
     if (inv.status === "fulfilled") {
       try { const c = converterInv(inv.value); inventario = c.linhas; inventarioSemContagem = c.semContagem; } catch (e) { erroInv = String(e.message || e); }
     } else erroInv = String(inv.reason?.message || inv.reason);
 
-    const corpo = JSON.stringify({ atualizadoEm: new Date().toISOString(), registros: converter(dev.value), recebimentos, erroReceb, inventario, inventarioSemContagem, erroInv });
+    const corpo = JSON.stringify({ atualizadoEm: new Date().toISOString(), registros: converter(dev.value), recebimentos, erroReceb, erroItensReceb, inventario, inventarioSemContagem, erroInv });
     CACHE = { t: Date.now(), corpo };
     return resposta(corpo);
   } catch (e) {
